@@ -31,7 +31,7 @@ export async function executeProtect(
     throw new Error('User password is required to protect a PDF');
   }
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;

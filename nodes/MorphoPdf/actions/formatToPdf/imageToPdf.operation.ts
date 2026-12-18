@@ -42,7 +42,7 @@ export async function executeImageToPdf(
   const backgroundColor = this.getNodeParameter('backgroundColor', itemIndex, '#FFFFFF') as string;
 
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const urlsParam = this.getNodeParameter('imageFileUrls', itemIndex);

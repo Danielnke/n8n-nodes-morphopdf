@@ -1,14 +1,13 @@
 import type {
   IExecuteFunctions,
   IHttpRequestMethods,
-  IHttpRequestOptions,
   INodeExecutionData,
-  IBinaryData,
 } from 'n8n-workflow';
 import type { InputFile } from './types';
-import { handleApiError } from './errors';
+import { requestMorphoPdf } from './request';
+import type { MorphoPdfResponse } from './request';
 
-const API_BASE_URL = 'https://api.morphopdf.com/v1';
+export { prepareOutput } from './output';
 
 /**
  * Generate a random boundary string for multipart form data
@@ -34,8 +33,8 @@ function buildMultipartBody(
       const fileField = fieldData as { value: Buffer; options?: { filename?: string; contentType?: string } };
       // Convert numbered file fields (file0, file1, etc.) to 'files' for backend compatibility
       const effectiveKey = /^file\d+$/.test(key) ? 'files' : key;
-      const filename = fileField.options?.filename || 'file';
-      const contentType = fileField.options?.contentType || 'application/octet-stream';
+      const filename = (fileField.options?.filename || 'file').replace(/["\r\n]/g, '_');
+      const contentType = (fileField.options?.contentType || 'application/octet-stream').replace(/[\r\n]/g, '');
 
       const header = `--${boundary}${CRLF}` +
         `Content-Disposition: form-data; name="${effectiveKey}"; filename="${filename}"${CRLF}` +
@@ -49,8 +48,8 @@ function buildMultipartBody(
       for (const item of fieldData) {
         if (typeof item === 'object' && item !== null && 'value' in item) {
           const fileField = item as { value: Buffer; options?: { filename?: string; contentType?: string } };
-          const filename = fileField.options?.filename || 'file';
-          const contentType = fileField.options?.contentType || 'application/octet-stream';
+          const filename = (fileField.options?.filename || 'file').replace(/["\r\n]/g, '_');
+          const contentType = (fileField.options?.contentType || 'application/octet-stream').replace(/[\r\n]/g, '');
 
           const header = `--${boundary}${CRLF}` +
             `Content-Disposition: form-data; name="${key}"; filename="${filename}"${CRLF}` +
@@ -90,85 +89,17 @@ export async function morphoPdfApiRequest(
   body?: object,
   formData?: Record<string, unknown>,
   qs?: Record<string, string | number>,
-  outputType: 'binary' | 'url' = 'binary',
-): Promise<Buffer | object> {
-  // Build query string based on output type
-  const queryString: Record<string, string | number> = { ...qs };
-  if (outputType === 'binary') {
-    queryString.format = 'binary';
-  }
-  // For 'url' mode, don't set format param - API returns JSON with downloadUrl
-
-  const options: IHttpRequestOptions = {
-    method,
-    url: `${API_BASE_URL}${endpoint}`,
-    qs: queryString,
-    returnFullResponse: true,
-    encoding: outputType === 'binary' ? 'arraybuffer' : undefined,
-    json: outputType === 'url',
-  };
-
+  outputType: 'binary' | 'url' | 'json' = 'binary',
+): Promise<MorphoPdfResponse> {
   if (formData) {
-    // Build multipart form data manually (n8n Cloud doesn't allow form-data package)
     const boundary = generateBoundary();
-    const multipartBody = buildMultipartBody(formData, boundary);
-
-    options.body = multipartBody;
-    options.headers = {
-      'Content-Type': `multipart/form-data; boundary=${boundary}`,
-      'Content-Length': String(multipartBody.length),
-    };
-  } else if (body) {
-    options.body = body;
-    options.headers = {
-      'Content-Type': 'application/json',
-    };
-    options.json = true;
+    return requestMorphoPdf.call(this, method, endpoint, {
+      body: buildMultipartBody(formData, boundary),
+      contentType: 'multipart/form-data; boundary=' + boundary,
+    }, qs, outputType);
   }
-
-  try {
-    const response = await this.helpers.httpRequestWithAuthentication.call(
-      this,
-      'morphoPdfApi',
-      options,
-    );
-
-    // For URL mode, return the JSON response directly
-    if (outputType === 'url') {
-      if (typeof response.body === 'string') {
-        try {
-          return JSON.parse(response.body);
-        } catch {
-          return { raw: response.body };
-        }
-      }
-      return response.body as object;
-    }
-
-    // For binary mode, check content type and return buffer
-    const contentType = response.headers?.['content-type'] as string | undefined;
-    if (
-      contentType?.includes('application/pdf') ||
-      contentType?.includes('application/zip') ||
-      contentType?.includes('image/') ||
-      contentType?.includes('application/vnd.openxmlformats')
-    ) {
-      return Buffer.from(response.body as ArrayBuffer);
-    }
-
-    // Parse JSON response (for error handling)
-    if (typeof response.body === 'string') {
-      try {
-        return JSON.parse(response.body);
-      } catch {
-        return { raw: response.body };
-      }
-    }
-
-    return response.body as object;
-  } catch (error) {
-    handleApiError(error);
-  }
+  return requestMorphoPdf.call(this, method, endpoint,
+    body ? { body, contentType: 'application/json' } : undefined, qs, outputType);
 }
 
 /**
@@ -242,90 +173,6 @@ export async function getMultipleInputFiles(
   }
 
   return files;
-}
-
-/**
- * Prepare binary output data for n8n
- */
-export async function prepareBinaryOutput(
-  this: IExecuteFunctions,
-  itemIndex: number,
-  buffer: Buffer,
-  fileName: string,
-  mimeType: string,
-): Promise<INodeExecutionData> {
-  const outputPropertyName = this.getNodeParameter(
-    'outputBinaryPropertyName',
-    itemIndex,
-    'data',
-  ) as string;
-
-  const binaryData: IBinaryData = await this.helpers.prepareBinaryData(
-    buffer,
-    fileName,
-    mimeType,
-  );
-
-  return {
-    json: {
-      success: true,
-      fileName,
-      fileSize: buffer.length,
-    },
-    binary: {
-      [outputPropertyName]: binaryData,
-    },
-    pairedItem: { item: itemIndex },
-  };
-}
-
-/**
- * Unified output handler that supports both binary and URL output types
- * @param response - Either a Buffer (binary) or API response object (URL mode)
- * @param outputType - 'binary' or 'url'
- */
-export async function prepareOutput(
-  this: IExecuteFunctions,
-  itemIndex: number,
-  response: Buffer | object,
-  fileName: string,
-  mimeType: string,
-  outputType: 'binary' | 'url' = 'binary',
-): Promise<INodeExecutionData> {
-  if (outputType === 'url') {
-    // URL mode - extract downloadUrl from API JSON response
-    // API returns flat structure: { success, downloadUrl, fileName, ... }
-    const apiResponse = response as {
-      success?: boolean;
-      downloadUrl?: string;
-      fileName?: string;
-      outputSize?: number;
-    };
-
-    if (!apiResponse.success || !apiResponse.downloadUrl) {
-      throw new Error('API did not return a valid download URL');
-    }
-
-    const baseUrl = 'https://api.morphopdf.com';
-    const downloadUrl = apiResponse.downloadUrl.startsWith('http')
-      ? apiResponse.downloadUrl
-      : `${baseUrl}${apiResponse.downloadUrl}`;
-
-    return {
-      json: {
-        success: true,
-        outputType: 'url',
-        fileName: apiResponse.fileName || fileName,
-        fileSize: apiResponse.outputSize,
-        downloadUrl,
-        expiresIn: '1 hour',
-      },
-      pairedItem: { item: itemIndex },
-    };
-  }
-
-  // Binary mode - use existing binary output preparation
-  return prepareBinaryOutput.call(this, itemIndex, response as Buffer, fileName, mimeType);
 }
 
 /**

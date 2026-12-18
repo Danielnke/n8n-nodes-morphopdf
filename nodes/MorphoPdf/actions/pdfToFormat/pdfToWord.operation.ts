@@ -13,11 +13,13 @@ export async function executePdfToWord(
   const outputType = this.getNodeParameter('outputType', itemIndex, 'url') as 'binary' | 'url';
   const ocrForScanned = this.getNodeParameter('ocrForScanned', itemIndex, false) as boolean;
 
-  let response: Buffer | object;
+  const pageRange = this.getNodeParameter('pageRange', itemIndex, 'all') as string;
+
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;
-    const body = { url: fileUrl, ocrForScanned };
+    const body = { url: fileUrl, ocrForScanned, pageRange };
 
     response = await morphoPdfApiRequest.call(
       this,
@@ -39,6 +41,7 @@ export async function executePdfToWord(
           contentType: inputFile.mimeType,
         },
       },
+      pageRange,
       ocrForScanned: String(ocrForScanned),
     };
 

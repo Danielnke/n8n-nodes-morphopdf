@@ -28,7 +28,7 @@ export async function executeHtmlToPdf(
   // Other options
   const forceBrowserRendering = this.getNodeParameter('forceBrowserRendering', itemIndex, false) as boolean;
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   // Build comprehensive options object matching API spec
   const options: Record<string, unknown> = {

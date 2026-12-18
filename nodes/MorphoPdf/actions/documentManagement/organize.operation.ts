@@ -24,7 +24,7 @@ export async function executeOrganize(
     ? rotatedPagesInput.split(',').map(p => parseInt(p.trim(), 10)).filter(n => !isNaN(n))
     : [];
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;

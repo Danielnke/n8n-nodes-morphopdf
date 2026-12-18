@@ -12,11 +12,13 @@ export async function executeCompress(
   const inputMethod = this.getNodeParameter('inputMethod', itemIndex, 'url') as string;
   const outputType = this.getNodeParameter('outputType', itemIndex, 'url') as 'binary' | 'url';
 
-  let response: Buffer | object;
+  const quality = this.getNodeParameter('quality', itemIndex, 'high') as string;
+
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;
-    const body = { url: fileUrl };
+    const body = { url: fileUrl, quality };
 
     response = await morphoPdfApiRequest.call(
       this,
@@ -38,6 +40,7 @@ export async function executeCompress(
           contentType: inputFile.mimeType,
         },
       },
+      quality,
     };
 
     response = await morphoPdfApiRequest.call(

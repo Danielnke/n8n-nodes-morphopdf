@@ -83,7 +83,7 @@ export async function executeSign(
     signatures,
   };
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;

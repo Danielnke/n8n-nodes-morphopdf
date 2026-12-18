@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-morphopdf",
-  "version": "1.2.17",
+  "version": "1.3.0",
   "description": "n8n community node for MorphoPDF - Professional PDF processing and conversion",
   "keywords": [
     "n8n-community-node-package",
@@ -16,7 +16,7 @@
   "homepage": "https://morphopdf.com",
   "author": {
     "name": "MorphoPDF",
-    "email": "support@morphopdf.com"
+    "email": "contact@morphopdf.com"
   },
   "repository": {
     "type": "git",

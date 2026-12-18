@@ -17,7 +17,7 @@ export async function executeUnlock(
     throw new Error('Password is required to unlock a PDF');
   }
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;

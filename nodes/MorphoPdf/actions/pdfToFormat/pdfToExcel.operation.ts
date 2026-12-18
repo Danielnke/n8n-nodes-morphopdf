@@ -4,6 +4,7 @@ import {
   getInputFile,
   prepareOutput,
 } from '../../shared/helpers';
+import { prepareJsonOutput } from '../../shared/output';
 
 export async function executePdfToExcel(
   this: IExecuteFunctions,
@@ -12,6 +13,8 @@ export async function executePdfToExcel(
   const inputMethod = this.getNodeParameter('inputMethod', itemIndex, 'url') as string;
   const outputType = this.getNodeParameter('outputType', itemIndex, 'url') as 'binary' | 'url';
   const mode = this.getNodeParameter('excelMode', itemIndex, 'convert') as string;
+  const outputFormat = this.getNodeParameter('excelOutputFormat', itemIndex, 'xlsx') as string;
+  const responseMode = mode === 'detect' ? 'json' : outputType;
   const regionsJson = this.getNodeParameter('excelRegions', itemIndex, '') as string;
   let regions: Array<{ x: number; y: number; width: number; height: number; page?: number }> | undefined;
   if (regionsJson) {
@@ -22,11 +25,11 @@ export async function executePdfToExcel(
     }
   }
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;
-    const body: Record<string, unknown> = { url: fileUrl, mode };
+    const body: Record<string, unknown> = { url: fileUrl, mode, outputFormat };
     if (regions) {
       body.regions = regions;
     }
@@ -38,7 +41,7 @@ export async function executePdfToExcel(
       body,
       undefined,
       undefined,
-      outputType,
+      responseMode,
     );
   } else {
     const inputFile = await getInputFile.call(this, itemIndex);
@@ -52,6 +55,7 @@ export async function executePdfToExcel(
         },
       },
       mode,
+      outputFormat,
     };
     if (regions) {
       formData.regions = JSON.stringify(regions);
@@ -64,16 +68,19 @@ export async function executePdfToExcel(
       undefined,
       formData,
       undefined,
-      outputType,
+      responseMode,
     );
   }
 
+  if (mode === 'detect') return prepareJsonOutput(itemIndex, response);
+
+  const csv = outputFormat === 'csv';
   return prepareOutput.call(
     this,
     itemIndex,
     response,
-    'spreadsheet.xlsx',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    csv ? 'spreadsheet.csv' : 'spreadsheet.xlsx',
+    csv ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     outputType,
   );
 }

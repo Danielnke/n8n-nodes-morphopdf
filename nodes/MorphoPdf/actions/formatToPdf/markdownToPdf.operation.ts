@@ -21,7 +21,7 @@ export async function executeMarkdownToPdf(
     },
   };
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'text') {
     // Raw markdown text input - send as JSON body with markdown field

@@ -5,20 +5,30 @@ import type {
   INodeTypeDescription,
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { errorData } from './shared/errors';
+import { executeFileUtility } from './shared/file-utility';
+import {
+  documentOperations,
+  formatOperations,
+  compressionQuality,
+  resultType,
+  resultBinaryProperty,
+  editCoordinateSpace,
+  editsProperty,
+  wordPageRange,
+  excelOutputFormat,
+} from './shared/operation-descriptions';
+import { executeEdit } from './actions/documentManagement/edit.operation';
 
 import {
   resourceProperty,
-  documentManagementOperationProperty,
   pdfToFormatOperationProperty,
-  formatToPdfOperationProperty,
   securitySigningOperationProperty,
   inputMethodProperty,
   binaryPropertyNameProperty,
   binaryPropertyNamesProperty,
   fileUrlProperty,
   fileUrlsProperty,
-  outputTypeProperty,
-  outputBinaryPropertyNameProperty,
   splitModeProperty,
   rangesProperty,
   rotationAngleProperty,
@@ -136,7 +146,7 @@ export class MorphoPdf implements INodeType {
     icon: 'file:morphopdf.svg',
     iconColor: 'blue',
     group: ['transform'],
-    version: 1,
+    version: [1, 2],
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description: 'Professional PDF processing - merge, split, convert, compress, protect & more',
     defaults: {
@@ -154,9 +164,9 @@ export class MorphoPdf implements INodeType {
     properties: [
       // 1. Resource & Operation Selection
       resourceProperty,
-      documentManagementOperationProperty,
+      documentOperations,
       pdfToFormatOperationProperty,
-      formatToPdfOperationProperty,
+      formatOperations,
       securitySigningOperationProperty,
 
       // 2. Input Configuration (Input Method & Source)
@@ -187,6 +197,9 @@ export class MorphoPdf implements INodeType {
 
       // 4. Operation Parameters
       // Document Management
+      compressionQuality,
+      editCoordinateSpace,
+      editsProperty,
       splitModeProperty,
       rangesProperty,
       pageNumbersProperty,
@@ -237,6 +250,8 @@ export class MorphoPdf implements INodeType {
       jpegQualityProperty,
       pageRangeProperty,
       ocrForScannedProperty,
+      wordPageRange,
+      excelOutputFormat,
       excelModeProperty,
       excelRegionsProperty,
 
@@ -261,8 +276,8 @@ export class MorphoPdf implements INodeType {
       // 5. Output Configuration (Last)
 
       // 5. Output Configuration (Last)
-      outputTypeProperty,
-      outputBinaryPropertyNameProperty,
+      resultType,
+      resultBinaryProperty,
     ],
   };
 
@@ -288,7 +303,7 @@ export class MorphoPdf implements INodeType {
         } catch (error) {
           if (this.continueOnFail()) {
             returnData.push({
-              json: { error: (error as Error).message },
+              json: errorData(error),
               pairedItem: { item: 0 },
             });
           } else {
@@ -323,6 +338,12 @@ export class MorphoPdf implements INodeType {
                 break;
               case 'watermark':
                 result = await executeWatermark.call(this, i);
+                break;
+              case 'edit':
+                result = await executeEdit.call(this, i);
+                break;
+              case 'generatePreviews':
+                result = await executeFileUtility.call(this, i, '/pdf/generate-previews');
                 break;
               default:
                 throw new NodeOperationError(
@@ -374,6 +395,9 @@ export class MorphoPdf implements INodeType {
               case 'markdownToPdf':
                 result = await executeMarkdownToPdf.call(this, i);
                 break;
+              case 'scanExcel':
+                result = await executeFileUtility.call(this, i, '/pdf/scan/excel');
+                break;
               default:
                 throw new NodeOperationError(
                   this.getNode(),
@@ -407,7 +431,7 @@ export class MorphoPdf implements INodeType {
         } catch (error) {
           if (this.continueOnFail()) {
             returnData.push({
-              json: { error: (error as Error).message },
+              json: errorData(error),
               pairedItem: { item: i },
             });
           } else {
@@ -418,12 +442,12 @@ export class MorphoPdf implements INodeType {
 
       return [returnData];
     } catch (error) {
-      // Top-level catch: return error as JSON so AI agent gets meaningful feedback
-      // instead of an empty string when used via usableAsTool
+      // Version 1 serializes errors even when Continue is disabled.
+      if (this.getNode().typeVersion >= 2 && !this.isToolExecution?.()) throw error;
       return [[{
         json: {
           success: false,
-          error: (error as Error).message,
+          ...errorData(error),
         },
       }]];
     }

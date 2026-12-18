@@ -16,7 +16,7 @@ export async function executePdfToImage(
   const pageRange = this.getNodeParameter('pageRange', itemIndex, 'all') as string;
   const quality = this.getNodeParameter('jpegQuality', itemIndex, 85) as number;
 
-  let response: Buffer | object;
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     const fileUrl = this.getNodeParameter('fileUrl', itemIndex) as string;

@@ -37,7 +37,9 @@ export async function executeMerge(
   const inputMethod = this.getNodeParameter('inputMethod', 0, 'url') as string;
   const outputType = this.getNodeParameter('outputType', 0, 'url') as 'binary' | 'url';
 
-  let response: Buffer | object;
+  const version = this.getNode().typeVersion;
+  const contributingItems = new Set<number>();
+  let response: Awaited<ReturnType<typeof morphoPdfApiRequest>>;
 
   if (inputMethod === 'url') {
     // URL-based merge
@@ -63,16 +65,17 @@ export async function executeMerge(
     const binaryPropertyNamesParam = this.getNodeParameter('binaryPropertyNames', 0, 'data') as string;
     
     // Parse comma-separated property names
-    const propertyNames = binaryPropertyNamesParam
+    const selectedNames = binaryPropertyNamesParam
       .split(',')
       .map((name) => name.trim())
       .filter((name) => name.length > 0);
     
-    if (propertyNames.length < 2) {
+    if (version < 2 && selectedNames.length < 2) {
       throw new Error('At least 2 binary property names are required for merging. Provide comma-separated property names.');
     }
     
-    // Collect files from each specified property name
+    const propertyNames = selectedNames.length ? selectedNames : ['data'];
+    // Read in property order, then in input-item order.
     const files: Array<{ content: Buffer; fileName: string; mimeType: string }> = [];
     
     for (const propertyName of propertyNames) {
@@ -80,6 +83,7 @@ export async function executeMerge(
         try {
           const binaryData = this.helpers.assertBinaryData(i, propertyName);
           const buffer = await this.helpers.getBinaryDataBuffer(i, propertyName);
+          contributingItems.add(i);
           files.push({
             content: buffer,
             fileName: binaryData.fileName || `file${files.length + 1}.pdf`,
@@ -119,5 +123,10 @@ export async function executeMerge(
     );
   }
 
-  return prepareOutput.call(this, 0, response, 'merged.pdf', 'application/pdf', outputType);
+  const result = await prepareOutput.call(this, 0, response, 'merged.pdf', 'application/pdf', outputType);
+  if (version >= 2 && contributingItems.size) {
+    const pairs = Array.from(contributingItems, (item) => ({ item }));
+    result.pairedItem = pairs.length === 1 ? pairs[0] : pairs;
+  }
+  return result;
 }
