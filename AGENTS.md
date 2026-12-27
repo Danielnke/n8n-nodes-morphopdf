@@ -1,0 +1,10 @@
+# MorphoPDF community node
+
+Use [README.md](README.md) for user behavior and the [operation matrix](docs/API_OPERATION_MATRIX.md) for the v1 contracts. Verify changes against the hosted API and the matching web app handlers.
+
+- Preserve node type, credential name, action IDs, field names, defaults, item pairing and version 1 error behavior. Use native n8n controls and binary storage helpers.
+- Authenticate only against the MorphoPDF API. Do not forward credentials to an input or download URL. OCR and redaction only accept PDF uploads and return binary data directly.
+- Use synthetic files and ephemeral credentials for [integration checks](docs/WORKFLOWS.md#reproduce-the-integration-test). Never commit credentials, payloads or generated workflow outputs.
+- Run `npm test`, `npm run lint`, `npm pack --dry-run` and the packaged n8n checks for releases. Keep each code file within 500 lines.
+- A push to main triggers npm publication and an automatic version commit. Confirm the intended version and inspect the resulting npm tarball when authorized to publish.
+- Update the README, operation matrix, changelog and project plan alongside behavior changes.

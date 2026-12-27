@@ -39,6 +39,8 @@ export type PdfOperation =
   | 'crop'
   | 'organize'
   | 'edit'
+  | 'ocr'
+  | 'redact'
   | 'watermark'
   | 'sign'
   | 'protect'

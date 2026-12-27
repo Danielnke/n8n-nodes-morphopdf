@@ -1,6 +1,6 @@
 # MorphoPDF for n8n
 
-Use MorphoPDF in n8n to merge, edit, and convert PDFs. The node sends files to the [MorphoPDF public API](https://docs.morphopdf.com/api-reference).
+Use MorphoPDF in n8n to make scans searchable, redact sensitive areas, edit documents and convert files. The node sends files to the [MorphoPDF public API](https://docs.morphopdf.com/api-reference).
 
 ## Install and connect
 
@@ -9,28 +9,61 @@ Use MorphoPDF in n8n to merge, edit, and convert PDFs. The node sends files to t
 3. In your [MorphoPDF dashboard](https://morphopdf.com/dashboard), create an API key.
 4. In n8n, select **MorphoPDF API** credentials and enter your key. It starts with `pk_`.
 
-The hosted credential-test endpoint is currently unavailable, so the n8n connection test can fail even for a valid key. To verify access, run a MorphoPDF operation on a small test file. An admitted API request counts against your plan's monthly quota. [Authentication and quotas](https://docs.morphopdf.com/authentication)
+The credential test uses `GET /v1/rate-limit-status` without consuming processing quota. Processing requests can count against your monthly quota even if a file is rejected. [Authentication and quotas](https://docs.morphopdf.com/authentication)
 
 ## Operations
 
 | Resource | Actions |
 | --- | --- |
-| Document Management | Compress, Crop, Edit, Generate PDF Previews, Merge, Organize, Rotate, Split, and Watermark |
+| Document Management | Compress, Crop, Edit, Generate PDF Previews, Merge, OCR PDF, Organize, Rotate, Split, and Watermark |
 | PDF to Format | PDF to Excel, PDF to Image, PDF to PowerPoint, and PDF to Word |
 | Format to PDF | Excel, HTML, Image, Markdown, PowerPoint, and Word to PDF, plus Scan Excel Workbook |
-| Security & Signing | Protect, Sign, and Unlock |
+| Security & Signing | Protect, Redact PDF, Sign, and Unlock |
 
 **Edit PDF** requires a Pro or Business API key. **Merge PDF** supports up to 5 files on Free and 100 on Pro or Business. Check the API reference for current size and page limits for each action. [Public API reference](https://docs.morphopdf.com/api-reference)
 
 ## Pass files between nodes
 
-- Choose **Binary Data** to take a file from a previous node. The default input binary property is `data`. To combine files with Merge or Image to PDF, enter the comma-separated names of the binary properties in the desired order. In version 2, Merge can also collect the same binary property across incoming items. Leave its property list blank to use `data`.
+- **OCR PDF and Redact PDF** always use binary input and output, with `data` as both defaults. They upload one PDF per item to MorphoPDF. Neither action accepts a URL or creates a result link.
+- For other file operations, choose **Binary Data** to take a file from a previous node. The default input binary property is `data`. To combine files with Merge or Image to PDF, enter the comma-separated names of the binary properties in the desired order. In version 2, Merge can also collect the same binary property across incoming items. Leave its property list blank to use `data`.
 - Choose **URL** for a direct, publicly accessible file URL. For Markdown to PDF, a URL must return the Markdown source. HTML to PDF also accepts inline HTML.
 - Set **Output Type** to **Binary Data** to use the result in another file operation. Its default output binary property is `data`. For example, connect **Rotate PDF** to **Compress PDF** and use binary `data` on both nodes.
 - Choose **URL** to receive a temporary `downloadUrl`. Use it exactly as returned and before `urlExpiresAt`, when provided. To download it in an HTTP Request node, set **Authentication** to **None**. The link itself grants access to the result.
 - **Generate PDF Previews**, **Scan Excel Workbook**, and **PDF to Excel → Detect** return JSON data directly. Split PDF returns a ZIP for binary output and a ZIP link plus per-file details for URL output.
 
 Binary output includes the filename, MIME type, and byte size. Operation headers such as page count and request ID appear under `metadata` when the API supplies them. URL output retains the operation's result fields.
+
+## Make a scanned PDF searchable
+
+1. Connect a node that supplies a PDF file. For a URL, fetch the PDF first with **HTTP Request** set to return a file.
+2. Choose **Document Management → OCR PDF**. Set **Input Binary Property** to the incoming field name.
+3. Leave **Page Range** blank for all pages or enter a selection such as `1,3-5`. Pages start at 1 and ranges include both ends.
+4. Set **Output Binary Property** to a name such as `searchable`. Use that field on the next node to read `searchable.pdf`.
+
+OCR recognizes printed English. It keeps all pages in order, including unselected pages. The output JSON contains `pageCount`, `selectedPages`, `processedPages`, `skippedPages` and `unreadablePages`. Inspect hard-to-read pages before relying on extracted text. This action produces a PDF. Use **PDF to Word** for a DOCX.
+
+The [OCR API](https://docs.morphopdf.com/api-reference/document-management/ocr-pdf) accepts up to 50 MiB and 150 pages, with up to 30 pages needing recognition. If the response is `ALREADY_SEARCHABLE` or `OCR_TEXT_NOT_FOUND`, keep the original. Neither error supplies a new file.
+
+## Redact reviewed areas
+
+Choose **Security & Signing → Redact PDF**. Supply the exact binary PDF you reviewed. Paste the version 1 JSON into **Redaction Plan** or use an expression such as `{{ JSON.stringify($json.redactionPlan) }}` when the incoming item holds a reviewed plan object. Set the output field to a name such as `redacted`.
+
+The [Redact PDF reference](https://docs.morphopdf.com/api-reference/security/redact-pdf) includes a runnable example for getting the digest and page geometry. This example shows the plan for a single 612 × 792 point page. Replace the placeholder with the reviewed PDF’s lowercase SHA-256 digest and supply your own rectangles.
+
+```json
+{
+  "version": 1,
+  "sourceSha256": "REPLACE_WITH_64_LOWERCASE_HEX_CHARACTERS",
+  "pages": [{ "width": 612, "height": 792, "rotation": 0 }],
+  "marks": [{ "page": 1, "x0": 0.1, "y0": 0.2, "x1": 0.6, "y1": 0.3 }]
+}
+```
+
+Include every page in order. Measure width and height after cropping and intrinsic rotation. Use one-based page numbers and fractions from the visible top left. The sample covers 10% to 60% across and 20% to 30% down. Review every occurrence, including duplicates and scans. Keep a margin around the text. The service accepts up to 25 MiB, 50 pages, 500 marks and a 128 KiB plan.
+
+The node checks the source digest before uploading and verifies the output size, SHA-256 digest, page count and mark count before returning `redacted.pdf`. The JSON includes `pageCount`, `redactedMarks` and the output `sha256`. A `SOURCE_MISMATCH` requires a fresh review. Never replace a digest automatically to make a stale plan pass.
+
+**All pages become images.** The result loses selectable text, source metadata, links and interactive fields. Unmarked information stays visible. Inspect the result before sharing. To restore search on the remaining text, connect **Redact PDF → OCR PDF**, using the redacted output field as the OCR input. Review your n8n execution history and binary storage policies because earlier nodes can retain the original.
 
 ## Edit a PDF
 
@@ -60,6 +93,7 @@ Previously saved version 1 nodes keep their existing error behavior. New version
 
 ## Links
 
+- [Workflow examples and verification](https://github.com/Danielnke/n8n-nodes-morphopdf/blob/main/docs/WORKFLOWS.md)
 - [MorphoPDF API reference](https://docs.morphopdf.com/api-reference)
 - [MorphoPDF support](mailto:contact@morphopdf.com)
 - [n8n community](https://community.n8n.io)

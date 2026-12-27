@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-morphopdf",
-  "version": "1.3.1",
+  "version": "1.4.0-rc.0",
   "description": "n8n community node for MorphoPDF - Professional PDF processing and conversion",
   "keywords": [
     "n8n-community-node-package",
@@ -10,7 +10,9 @@
     "conversion",
     "merge",
     "split",
-    "compress"
+    "compress",
+    "ocr",
+    "redaction"
   ],
   "license": "MIT",
   "homepage": "https://morphopdf.com",
@@ -27,7 +29,9 @@
   },
   "main": "index.js",
   "scripts": {
+    "test": "npm run build && node --test tests/*.test.mjs",
     "build": "n8n-node build",
+    "postbuild": "node -e \"require('node:fs').copyFileSync('nodes/MorphoPdf/MorphoPdf.node.json','dist/nodes/MorphoPdf/MorphoPdf.node.json')\"",
     "build:watch": "tsc --watch",
     "dev": "n8n-node dev",
     "lint": "n8n-node lint",
@@ -35,7 +39,8 @@
     "release": "n8n-node release"
   },
   "files": [
-    "dist"
+    "dist/credentials",
+    "dist/nodes"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0] - 2026-12-27
+
+- Added **OCR PDF** to Document Management with optional page selection, searchable binary output and page counts.
+- Added **Redact PDF** to Security & Signing with source-bound plans, local input checks and verified image-only PDF downloads.
+- Included the n8n documentation metadata in the npm package and updated credential test instructions.
+- Kept the existing node versions, credential type and operation identifiers. Added regression tests for binary input, output verification, errors and saved workflows.
+
 ## [1.2.0] - 2026-02-05
 
 ### Added

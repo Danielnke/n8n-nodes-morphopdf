@@ -1,21 +1,21 @@
 {
-  "node": "n8n-nodes-base.morphoPdf",
+  "node": "n8n-nodes-morphopdf.morphoPdf",
   "nodeVersion": "1.0",
   "codexVersion": "1.0",
   "categories": ["Productivity", "Data & Storage"],
   "resources": {
     "credentialDocumentation": [
       {
-        "url": "https://docs.morphopdf.com/api"
+        "url": "https://docs.morphopdf.com/authentication"
       }
     ],
     "primaryDocumentation": [
       {
-        "url": "https://docs.morphopdf.com/integrations/n8n"
+        "url": "https://www.npmjs.com/package/n8n-nodes-morphopdf"
       }
     ]
   },
-  "alias": ["pdf", "document", "convert", "merge", "split", "compress"],
+  "alias": ["pdf", "document", "convert", "merge", "split", "compress", "ocr", "searchable", "redact", "redaction"],
   "subcategories": {
     "Productivity": ["Document Processing"]
   }

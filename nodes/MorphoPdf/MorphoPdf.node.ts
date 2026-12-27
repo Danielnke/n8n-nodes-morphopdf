@@ -9,6 +9,7 @@ import { errorData } from './shared/errors';
 import { executeFileUtility } from './shared/file-utility';
 import {
   documentOperations,
+  securityOperations,
   formatOperations,
   compressionQuality,
   resultType,
@@ -18,12 +19,14 @@ import {
   wordPageRange,
   excelOutputFormat,
 } from './shared/operation-descriptions';
+import { inlineInput, inlineOutput, ocrRange, redactionPlan, hideForInline } from './shared/inline-fields';
+import { executeOcr } from './actions/documentManagement/ocr.operation';
+import { executeRedact } from './actions/securitySigning/redact.operation';
 import { executeEdit } from './actions/documentManagement/edit.operation';
 
 import {
   resourceProperty,
   pdfToFormatOperationProperty,
-  securitySigningOperationProperty,
   inputMethodProperty,
   binaryPropertyNameProperty,
   binaryPropertyNamesProperty,
@@ -148,7 +151,7 @@ export class MorphoPdf implements INodeType {
     group: ['transform'],
     version: [1, 2],
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-    description: 'Professional PDF processing - merge, split, convert, compress, protect & more',
+    description: 'Merge, edit, convert, compress, OCR, redact and protect PDF files',
     defaults: {
       name: 'MorphoPDF',
     },
@@ -167,11 +170,11 @@ export class MorphoPdf implements INodeType {
       documentOperations,
       pdfToFormatOperationProperty,
       formatOperations,
-      securitySigningOperationProperty,
+      securityOperations,
 
       // 2. Input Configuration (Input Method & Source)
       // Global Input Method (Hidden for HTML/Markdown)
-      inputMethodProperty,
+      hideForInline(inputMethodProperty),
       // HTML Input Method
       htmlSourceTypeProperty,
       // Markdown Input Method
@@ -179,7 +182,7 @@ export class MorphoPdf implements INodeType {
 
       // 3. Input Fields (URLs, Content, File Properties)
       // Global File URL
-      fileUrlProperty,
+      hideForInline(fileUrlProperty),
       // Multiple File URLs (Merge)
       fileUrlsProperty,
       // HTML Inputs
@@ -190,7 +193,8 @@ export class MorphoPdf implements INodeType {
       markdownUrlProperty,
 
       // Binary Property Names
-      binaryPropertyNameProperty,
+      hideForInline(binaryPropertyNameProperty),
+      inlineInput,
       binaryPropertyNamesProperty,
       htmlBinaryPropertyNameProperty,
       markdownBinaryPropertyNameProperty,
@@ -200,6 +204,7 @@ export class MorphoPdf implements INodeType {
       compressionQuality,
       editCoordinateSpace,
       editsProperty,
+      ocrRange,
       splitModeProperty,
       rangesProperty,
       pageNumbersProperty,
@@ -228,6 +233,7 @@ export class MorphoPdf implements INodeType {
       watermarkPagesProperty,
 
       // Security & Signing
+      redactionPlan,
       userPasswordProperty,
       ownerPasswordProperty,
       passwordProperty,
@@ -274,10 +280,9 @@ export class MorphoPdf implements INodeType {
       backgroundColorProperty,
 
       // 5. Output Configuration (Last)
-
-      // 5. Output Configuration (Last)
-      resultType,
-      resultBinaryProperty,
+      hideForInline(resultType),
+      hideForInline(resultBinaryProperty),
+      inlineOutput,
     ],
   };
 
@@ -338,6 +343,9 @@ export class MorphoPdf implements INodeType {
                 break;
               case 'watermark':
                 result = await executeWatermark.call(this, i);
+                break;
+              case 'ocr':
+                result = await executeOcr.call(this, i);
                 break;
               case 'edit':
                 result = await executeEdit.call(this, i);
@@ -408,6 +416,9 @@ export class MorphoPdf implements INodeType {
           // Security & Signing operations
           else if (resource === 'securitySigning') {
             switch (operation) {
+              case 'redact':
+                result = await executeRedact.call(this, i);
+                break;
               case 'sign':
                 result = await executeSign.call(this, i);
                 break;

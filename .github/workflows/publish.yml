@@ -43,6 +43,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Test packaged operations
+        run: node --test tests/*.test.mjs
+
       - name: Lint
         run: npm run lint
 

@@ -5,6 +5,7 @@ import {
   outputBinaryPropertyNameProperty,
   outputTypeProperty,
   qualityProperty,
+  securitySigningOperationProperty,
 } from './descriptions';
 
 const utilities = ['generatePreviews', 'scanExcel'];
@@ -14,7 +15,12 @@ function withOperations(property: INodeProperties, additions: INodePropertyOptio
   return { ...property, options: options.sort((first, second) => first.name.localeCompare(second.name)) };
 }
 
+export const securityOperations = withOperations(securitySigningOperationProperty, [
+  { name: 'Redact PDF', value: 'redact', action: 'Redact a PDF', description: 'Remove reviewed areas from an image-only copy of a PDF' },
+]);
+
 export const documentOperations = withOperations(documentManagementOperationProperty, [
+  { name: 'OCR PDF', value: 'ocr', action: 'Make a scanned PDF searchable', description: 'Recognize printed English on scanned PDF pages' },
   { name: 'Edit PDF', value: 'edit', action: 'Edit a PDF', description: 'Apply edits to a PDF using a Pro or Business API key' },
   { name: 'Generate PDF Previews', value: 'generatePreviews', action: 'Generate PDF previews', description: 'Return PDF page thumbnails as JSON' },
 ]);
