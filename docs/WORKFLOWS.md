@@ -1,4 +1,32 @@
-# OCR and redaction in n8n
+# PDF workflows in n8n
+
+Use `n8n-nodes-morphopdf` 1.5.0 or later for the next two actions. Both process one PDF per item. The default input and output use URLs. Choose **Binary Data** on both ends of a connection to pass a file without creating a temporary link.
+
+## Flatten a completed form
+
+1. Read the saved, unsigned PDF into the binary field `source`. Keep the editable copy.
+2. Select **Document Management → Flatten PDF**, **Binary Data** input and the `source` field.
+3. Set **Flatten** to **Form Fields Only** for completed answers. Choose **Annotations Only** for visible review marks or **Fields and Annotations** to include both. The action processes every page.
+4. Choose **Binary Data** output and set the output property to `final`. Connect a file writer to `final` and verify that `{{ $json.fieldsFlattened }}` matches the expected number of form fields. A radio group counts once.
+5. Reopen the saved PDF and check its answers. If the workflow needs a temporary link instead, choose **URL** output and use `{{ $json.downloadUrl }}`.
+
+With **Continue** enabled, branch on `errorCode` before downstream processing. A form with no matching objects returns `NOTHING_TO_FLATTEN`. For `UNSUPPORTED_APPEARANCE`, inspect the saved form values, clipping and any comments that only appear in popups. Flattening does not redact hidden information.
+
+## Number a merged report
+
+1. Finish merging and organizing the report. Return the PDF as binary field `report`.
+2. Connect **Document Management → Add Page Numbers**. Set **Input Method** to **Binary Data** and **Input Binary Property** to `report`.
+3. For a six-page report, choose **Page 1 of 10**, set **Pages** to `2-4,6` and **Start Number** to `5`. Leave **Position** at **Bottom Center**.
+4. Choose **Binary Data** and name the output field `numbered`. The labels should read “Page 5 of 8” through “Page 8 of 8” on the four selected pages. Pages 1 and 5 stay unnumbered.
+5. Check `pageCount`, `pagesNumbered` and `adjustedPages` before forwarding `numbered`. Place numbering before digital signing.
+
+## Pass the result to another tool
+
+Connect **Add Page Numbers** to **Flatten PDF** to finish a form packet. Pass the `numbered` binary field from the first action to the second and save the flattened output as `final`. If the source may have no fields or annotations, handle `NOTHING_TO_FLATTEN` by routing the numbered PDF to your file writer.
+
+For URL-based workflows, select **URL** as the first node's output and the next node's input. Set **File URL** to `{{ $json.downloadUrl }}` and process it before `urlExpiresAt`. Anyone with the temporary link can read the PDF. Keep it out of logs. Both nodes return `pageCount` and `outputSize` in bytes. Binary responses also include the original API headers in `metadata`.
+
+## OCR and redaction
 
 Install `n8n-nodes-morphopdf` version 1.4.0 or newer and select a MorphoPDF API credential. Test with a synthetic, unsigned PDF first. These actions run once per input item. Each processing call can consume one monthly request, including an unsuccessful submission.
 
@@ -33,7 +61,7 @@ The approved areas become solid black in a new image-only PDF. Repeated content 
 
 ## Reproduce the integration test
 
-Use Node.js with npm, Docker and Python with PyMuPDF installed. Set `PYTHON` to the Python executable when it is not named `python3`. The test runs an ephemeral n8n 2.49.9 container with a synthetic scan and a new database. No existing workflows are modified.
+Use Node.js with npm, Docker and Python with PyMuPDF installed. Set `PYTHON` to the Python executable when it is not named `python3`. The test runs an ephemeral n8n 2.49.9 container with generated documents and a new database. No existing workflows are modified.
 
 ```sh
 npm ci
@@ -41,9 +69,16 @@ npm test
 npm run lint
 mkdir -p tmp
 npm pack --pack-destination tmp
-node tests/e2e.mjs tmp/n8n-nodes-morphopdf-1.4.0.tgz
+node tests/e2e.mjs tmp/n8n-nodes-morphopdf-1.5.0.tgz
 ```
 
-Use the actual tarball name printed by npm. The default run disables networking and checks rejected page ranges and stale plans in n8n. To test the hosted API, set `MORPHOPDF_API_KEY` securely in the parent environment and append `--live` to the last command. The live run uploads generated test PDFs and makes three processing requests. A credential import runs in temporary storage. Only synthetic fixtures, workflow definitions and results are saved under `tmp/`.
+Use the actual tarball name printed by npm. The default run disables networking and checks invalid page ranges, stale plans, unsupported flatten modes and invalid numbering settings inside n8n.
 
-The live run checks OCR on page 1, redaction of the first sentence, and repeat OCR of the resulting document. It requires the unmarked sentence and second page to remain readable. The marked text must stay absent. These are synthetic regression tests. They do not measure recognition accuracy on other documents.
+For live tests, set `MORPHOPDF_API_KEY` securely in the parent environment. Use a dedicated test account. The container imports the credential into temporary storage. Only generated fixtures, workflow definitions and output files are saved under `tmp/`.
+
+| Extra arguments to the last command | Processing requests | What the test checks |
+| --- | --- | --- |
+| `--live --page-tools` | 4 | Number a four-page packet, leave the cover and final page alone, mirror the two numbered footers, flatten the numbered document and verify each selective mode on the original. Check extracted text, rendered pages, links, fields and markup. |
+| `--live` | 3 | Recognize the first page of a scan, redact a sentence and repeat OCR. The remaining text must stay readable and the marked words must stay absent. |
+
+The live tests use synthetic files and binary delivery. The unit tests also cover all four binary and URL combinations for each new action.

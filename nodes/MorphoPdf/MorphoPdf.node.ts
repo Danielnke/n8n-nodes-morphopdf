@@ -121,6 +121,9 @@ import { executeCompress } from './actions/documentManagement/compress.operation
 import { executeRotate } from './actions/documentManagement/rotate.operation';
 import { executeCrop } from './actions/documentManagement/crop.operation';
 import { executeOrganize } from './actions/documentManagement/organize.operation';
+import { executeFlatten, flattenModeField } from './actions/documentManagement/flatten.operation';
+import { executePageNumbers } from './actions/documentManagement/page-numbers.operation';
+import { numberingFields } from './shared/fields/page-numbers';
 import { executeWatermark } from './actions/documentManagement/watermark.operation';
 
 // Security & Signing operations
@@ -218,6 +221,9 @@ export class MorphoPdf implements INodeType {
 
       cropModeProperty,
       cropDataProperty,
+
+      ...numberingFields,
+      flattenModeField,
 
       // Watermark
       watermarkTypeProperty,
@@ -340,6 +346,12 @@ export class MorphoPdf implements INodeType {
                 break;
               case 'organize':
                 result = await executeOrganize.call(this, i);
+                break;
+              case 'addPageNumbers':
+                result = await executePageNumbers.call(this, i);
+                break;
+              case 'flatten':
+                result = await executeFlatten.call(this, i);
                 break;
               case 'watermark':
                 result = await executeWatermark.call(this, i);

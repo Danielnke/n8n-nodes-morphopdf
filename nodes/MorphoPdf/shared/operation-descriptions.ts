@@ -20,6 +20,8 @@ export const securityOperations = withOperations(securitySigningOperationPropert
 ]);
 
 export const documentOperations = withOperations(documentManagementOperationProperty, [
+  { name: 'Flatten PDF', value: 'flatten', action: 'Flatten a PDF', description: 'Turn form fields, visible annotations or both into static page content' },
+  { name: 'Add Page Numbers', value: 'addPageNumbers', action: 'Add page numbers to a PDF', description: 'Number all or selected pages of a PDF' },
   { name: 'OCR PDF', value: 'ocr', action: 'Make a scanned PDF searchable', description: 'Recognize printed English on scanned PDF pages' },
   { name: 'Edit PDF', value: 'edit', action: 'Edit a PDF', description: 'Apply edits to a PDF using a Pro or Business API key' },
   { name: 'Generate PDF Previews', value: 'generatePreviews', action: 'Generate PDF previews', description: 'Return PDF page thumbnails as JSON' },

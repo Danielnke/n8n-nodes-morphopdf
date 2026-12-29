@@ -2,6 +2,8 @@
 
 Use MorphoPDF in n8n to make scans searchable, redact sensitive areas, edit documents and convert files. The node sends files to the [MorphoPDF public API](https://docs.morphopdf.com/api-reference).
 
+**New in 1.5.0** — [Add Page Numbers](https://docs.morphopdf.com/api-reference/document-management/add-page-numbers) and [Flatten PDF](https://docs.morphopdf.com/api-reference/document-management/flatten-pdf) are available under **Document Management**. Both accept binary files or direct URLs and return either a PDF or a temporary download link.
+
 ## Install and connect
 
 1. In a self-hosted n8n instance, open **Settings → Community Nodes → Install**.
@@ -9,13 +11,15 @@ Use MorphoPDF in n8n to make scans searchable, redact sensitive areas, edit docu
 3. In your [MorphoPDF dashboard](https://morphopdf.com/dashboard), create an API key.
 4. In n8n, select **MorphoPDF API** credentials and enter your key. It starts with `pk_`.
 
+If you already use MorphoPDF, update the community package to 1.5.0 or later. Existing workflows keep their operation IDs, credentials, field names and error handling. The package version is independent of the node version shown in a saved workflow.
+
 The credential test uses `GET /v1/rate-limit-status` without consuming processing quota. Processing requests can count against your monthly quota even if a file is rejected. [Authentication and quotas](https://docs.morphopdf.com/authentication)
 
 ## Operations
 
 | Resource | Actions |
 | --- | --- |
-| Document Management | Compress, Crop, Edit, Generate PDF Previews, Merge, OCR PDF, Organize, Rotate, Split, and Watermark |
+| Document Management | Add Page Numbers, Compress, Crop, Edit, Flatten PDF, Generate PDF Previews, Merge, OCR PDF, Organize, Rotate, Split, and Watermark |
 | PDF to Format | PDF to Excel, PDF to Image, PDF to PowerPoint, and PDF to Word |
 | Format to PDF | Excel, HTML, Image, Markdown, PowerPoint, and Word to PDF, plus Scan Excel Workbook |
 | Security & Signing | Protect, Redact PDF, Sign, and Unlock |
@@ -32,6 +36,22 @@ The credential test uses `GET /v1/rate-limit-status` without consuming processin
 - **Generate PDF Previews**, **Scan Excel Workbook**, and **PDF to Excel → Detect** return JSON data directly. Split PDF returns a ZIP for binary output and a ZIP link plus per-file details for URL output.
 
 Binary output includes the filename, MIME type, and byte size. Operation headers such as page count and request ID appear under `metadata` when the API supplies them. URL output retains the operation's result fields.
+
+## Make a completed form static
+
+Select **Document Management → Flatten PDF**. Choose **Form Fields Only** to keep reviewer markup editable, **Annotations Only** to keep the fields fillable, or **Fields and Annotations** for both. The choice applies to every page. Keep the original for corrections and flatten before digitally signing.
+
+Both output types include `pageCount`, `fieldsFlattened`, `annotationsFlattened` and `outputSize`. For a direct file, choose **Binary Data**. A PDF with no matching items returns `NOTHING_TO_FLATTEN`. Route these items explicitly if you want to keep an already static input. Flattening leaves existing text visible and searchable. Use **Redact PDF** to remove sensitive content. [Workflow example](https://github.com/Danielnke/n8n-nodes-morphopdf/blob/main/docs/WORKFLOWS.md#flatten-a-completed-form)
+
+## Number a report
+
+Choose **Document Management → Add Page Numbers**. To leave a report cover blank, enable **Skip First Page** and set **Start Number** to 1. Choose **Page 1 of 10** for a label that includes the last number. The example in the menu shows the format. The API calculates the actual numbers from your selection.
+
+For double-sided printing, use **Bottom Right** and **Mirror Even Pages**. Check the side and vertical margins in points under **Appearance**. Use a binary output for a direct file or URL for a temporary link. Both output types include `pageCount`, `pagesNumbered`, `adjustedPages` and `outputSize` in bytes. A nonzero `adjustedPages` count means the PDF required smaller margins or type. [Workflow example](https://github.com/Danielnke/n8n-nodes-morphopdf/blob/main/docs/WORKFLOWS.md#number-a-merged-report)
+
+## Number and flatten a packet
+
+Connect **Add Page Numbers → Flatten PDF**. On the first node, choose **Binary Data** output and name the output property `numbered`. On the second, choose **Binary Data** input, set **Input Binary Property** to `numbered`, then select **Fields and Annotations**. Set **Output Type** to **Binary Data** to send the final PDF to a file writer. This workflow uses two API requests per item and creates no download links.
 
 ## Make a scanned PDF searchable
 

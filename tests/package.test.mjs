@@ -21,6 +21,10 @@ test('published files only include node, credential, package metadata and user d
   assert.equal(packed.version, manifest.version);
   for (const name of [...manifest.n8n.nodes, ...manifest.n8n.credentials,
     'dist/nodes/MorphoPdf/MorphoPdf.node.json', 'dist/nodes/MorphoPdf/morphopdf.svg',
+    'dist/nodes/MorphoPdf/shared/page-result.js',
+    'dist/nodes/MorphoPdf/shared/fields/page-numbers.js',
+    'dist/nodes/MorphoPdf/actions/documentManagement/flatten.operation.js',
+    'dist/nodes/MorphoPdf/actions/documentManagement/page-numbers.operation.js',
     'dist/nodes/MorphoPdf/actions/documentManagement/ocr.operation.js',
     'dist/nodes/MorphoPdf/actions/securitySigning/redact.operation.js']) assert(files.includes(name), name);
 });

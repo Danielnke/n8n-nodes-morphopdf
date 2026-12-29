@@ -1,6 +1,6 @@
 # MorphoPDF v1 operation matrix
 
-The node exposes 23 document processing operations and two JSON utilities. See the [API reference](https://docs.morphopdf.com/api-reference) for service limits and the [workflow guide](WORKFLOWS.md) for binary examples.
+Version 1.5.0 exposes 25 document processing operations and two JSON utilities. See the [API reference](https://docs.morphopdf.com/api-reference) for service limits and the [workflow guide](WORKFLOWS.md) for binary examples.
 
 ## Processing operations
 
@@ -9,12 +9,14 @@ Paths below are relative to `https://api.morphopdf.com/v1`. Every row uses POST 
 For operations that support result links, the default response is JSON with a signed `downloadUrl` and an expiry when available. The node requests `format=binary` for the attachment mode. Attachment headers determine the actual filename and MIME type. Key, quota, validation, size, URL fetch, processing, storage, and timeout errors are handled by the shared response parser. Operation-specific examples are listed below.
 
 | Node operation | Endpoint | Workflow fields and API defaults | Result and plan | Representative API errors |
+| [Add Page Numbers](https://docs.morphopdf.com/api-reference/document-management/add-page-numbers) | `/pdf/page-numbers` | `numberedPages` maps to `pages`, `numberPosition` maps to `position`. The `options` object carries the format, first number, cover, mirroring and appearance. | Inline binary PDF or temporary URL. Both return `pageCount`, `pagesNumbered`, `adjustedPages` and `outputSize`. | `INVALID_PAGE_RANGE`, `INVALID_PAGE_NUMBER_OPTIONS`, `PAGE_NUMBER_DOES_NOT_FIT` |
 | --- | --- | --- | --- | --- |
 | Merge PDF | `/pdf/merge` | Repeated multipart `files` or JSON `urls`; file order preserved; at least 2 files | PDF; Free up to 5, Pro/Business up to 100 | `FILE_LIMIT_EXCEEDED`, `FORM_MERGE_UNAVAILABLE`, `MERGE_VERIFICATION_FAILED` |
 | Split PDF | `/pdf/split` | `splitMode` required: `ranges` with `ranges` array, or `individual` with optional `pageNumbers`; omitted numbers mean every page | ZIP; JSON also includes metadata and per-file links | `INVALID_RANGES`, `PAGES_OUT_OF_RANGE`, `SPLIT_OUTPUT_TOO_LARGE` |
 | Compress PDF | `/pdf/compress` | `quality`: `high` lossless and default, `medium` balanced, `low` stronger image compression | PDF | `PASSWORD_PROTECTED`, `PAGE_LIMIT_EXCEEDED`, `PROCESSING_TIMEOUT` |
 | Rotate PDF | `/pdf/rotate` | `angle` and `pages` (all by default), or nonempty `rotations` object; angles are multiples of 90 | PDF | `INVALID_ANGLE`, `INVALID_ROTATIONS`, `INVALID_PAGE_RANGE` |
 | Organize PDF | `/pdf/organize` | `newPageOrder`, `rotatedPages`, optional per-page `rotations` in API; original order when omitted | PDF | `INVALID_PAGE_ORDER`, `INVALID_ROTATION`, `DUPLICATE_FORM_PAGE` |
+| [Flatten PDF](https://docs.morphopdf.com/api-reference/document-management/flatten-pdf) | `/pdf/flatten` | `flattenMode` maps to `mode` with `all` (default), `forms` or `annotations`. One PDF per item. | PDF with `pageCount`, `fieldsFlattened`, `annotationsFlattened`, `outputSize`. Binary uses inline delivery. | `INVALID_FLATTEN_OPTIONS`, `NOTHING_TO_FLATTEN`, `UNSUPPORTED_APPEARANCE`, `SIGNED_PDF` |
 | Crop PDF | `/pdf/crop` | `cropData` area array, `cropMode` single/all; API also has range with `pages`, media/visible coordinates, and extract/fullPdf output | PDF; node retains its all default | `INVALID_CROP_DATA`, `CROP_OUTSIDE_PAGE`, `SIGNED_PDF` |
 | [OCR PDF](https://docs.morphopdf.com/api-reference/document-management/ocr-pdf) | `/pdf/ocr` | Multipart PDF only. Optional `pageRange` selects pages to inspect. | Searchable binary PDF, page and recognition counts | `ALREADY_SEARCHABLE`, `OCR_TEXT_NOT_FOUND`, `INVALID_PAGE_RANGE` |
 | Edit PDF | `/pdf/edit` | `edits` array of type/page/position/data; `coordinateSpace` media (default) or visible; the API also accepts an optional JSON `originalName` | PDF; Pro or Business | `PRO_REQUIRED`, `INVALID_EDITS`, `EDIT_OUTSIDE_PAGE`, `TEXT_MATCH_UNAVAILABLE` |

@@ -6,16 +6,18 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const live = process.argv.includes('--live');
+const pageTools = live && process.argv.includes('--page-tools');
 const key = live ? process.env.MORPHOPDF_API_KEY : 'offline-fixture';
 assert(key, 'Set MORPHOPDF_API_KEY for the live synthetic test');
 const packagePath = resolve(process.argv[2]);
 const python = process.env.PYTHON || 'python3';
 mkdirSync('tmp', { recursive: true });
 const dir = mkdtempSync(resolve('tmp', live ? 'live-' : 'offline-'));
-const runPython = action => execFileSync(python, ['-B', 'tests/scan.py', action, dir],
+const runPython = action => execFileSync(python, ['-B', pageTools ? 'tests/page-tools.py' : 'tests/scan.py', action, dir],
   { stdio: 'inherit', windowsHide: true, env: { ...process.env, MORPHOPDF_API_KEY: '' } });
 runPython('fixture');
-const source = readFileSync(resolve(dir, 'scan.pdf'));
+const inputName = pageTools ? 'packet.pdf' : 'scan.pdf';
+const source = readFileSync(resolve(dir, inputName));
 const plan = {
   version: 1,
   sourceSha256: live ? createHash('sha256').update(source).digest('hex') : '0'.repeat(64),
@@ -33,28 +35,49 @@ function add(name, type, typeVersion, parameters = {}, extra = {}) {
     position: [nodes.length * 250, 0], parameters, ...extra });
 }
 const read = name => add(name, 'n8n-nodes-base.readWriteFile', 1, {
-  operation: 'read', fileSelector: '/files/scan.pdf', options: { dataPropertyName: 'source' },
+  operation: 'read', fileSelector: '/files/' + inputName, options: { dataPropertyName: 'source' },
 });
 const save = name => add('Save ' + name, 'n8n-nodes-base.readWriteFile', 1, {
   operation: 'write', fileName: '/files/' + name + '.pdf', dataPropertyName: 'result', options: {},
 });
 function action(name, operation, fields = {}) {
   add(name, 'n8n-nodes-morphopdf.morphoPdf', 2, {
-    resource: operation === 'ocr' ? 'documentManagement' : 'securitySigning',
+    resource: operation === 'redact' ? 'securitySigning' : 'documentManagement',
     operation, binaryPropertyName: 'source', outputBinaryPropertyName: 'result', ...fields,
   }, { credentials: { morphoPdfApi: { id, name: 'Synthetic key' } },
     ...(!live && { onError: 'continueRegularOutput' }) });
 }
 add('Start', 'n8n-nodes-base.manualTrigger', 1);
-read('Read original');
-action('Recognize', 'ocr', { pageRange: live ? '1' : '4-1' });
-if (live) save('ocr');
-read('Read reviewed copy');
-action('Remove reviewed area', 'redact', { redactionPlan: JSON.stringify(plan) });
-if (live) {
-  save('redacted');
-  action('Check remaining text', 'ocr', { binaryPropertyName: 'result' });
-  save('rechecked');
+const binary = { inputMethod: 'binary', outputType: 'binary' };
+if (pageTools) {
+  read('Read packet');
+  action('Number selected pages', 'addPageNumbers', {
+    ...binary, numberedPages: '1-3', skipFirstPage: true, startNumber: 7, numberFormat: 'page-of-total',
+    numberPosition: 'bottom-right', mirrorEvenPages: true, numberAppearance: { color: '#193677', fontSize: 13 },
+  });
+  save('numbered');
+  action('Freeze numbered copy', 'flatten', { ...binary, binaryPropertyName: 'result', flattenMode: 'all' });
+  save('combined');
+  for (const [mode, file] of [['forms', 'fields'], ['annotations', 'markup']]) {
+    read('Read packet for ' + mode);
+    action('Flatten ' + mode, 'flatten', { ...binary, flattenMode: mode });
+    save(file);
+  }
+} else {
+  read('Read original');
+  action('Recognize', 'ocr', { pageRange: live ? '1' : '4-1' });
+  if (live) save('ocr');
+  read('Read reviewed copy');
+  action('Remove reviewed area', 'redact', { redactionPlan: JSON.stringify(plan) });
+  if (live) {
+    save('redacted');
+    action('Check remaining text', 'ocr', { binaryPropertyName: 'result' });
+    save('rechecked');
+  } else {
+    read('Read form');
+    action('Reject invalid mode', 'flatten', { ...binary, flattenMode: 'invalid' });
+    action('Reject invalid output', 'addPageNumbers', { ...binary, outputType: 'invalid' });
+  }
 }
 const workflow = { id, name: 'MorphoPDF synthetic verification', nodes, connections, active: false, settings: {} };
 writeFileSync(resolve(dir, 'flow.json'), JSON.stringify(workflow));
@@ -100,9 +123,14 @@ if (result.status !== 0) {
 if (!live) {
   assert.match(output, /INVALID_PAGE_RANGE/);
   assert.match(output, /SOURCE_MISMATCH/);
-  console.log('PASS installed n8n node, binary fields, both operations and paired validation errors offline');
+  assert.match(output, /INVALID_FLATTEN_OPTIONS/);
+  assert.match(output, /INVALID_PAGE_NUMBER_OPTIONS/);
+  console.log('PASS installed n8n node, OCR, Redact, Flatten, Add Page Numbers and paired errors offline');
 } else {
-  assert(output.includes('processedPages') && output.includes('redactedMarks'), 'Missing operation receipt');
+  const receipts = pageTools ? ['pagesNumbered', 'adjustedPages', 'fieldsFlattened', 'annotationsFlattened']
+    : ['processedPages', 'redactedMarks'];
+  for (const field of receipts) assert(output.includes(field), 'Missing result field ' + field);
+  assert(!output.includes('x-download-url') && !output.includes('"downloadUrl"'), 'Unexpected link in binary workflow');
   runPython('check');
   console.log('PASS real n8n workflow using synthetic files in ' + dir);
 }

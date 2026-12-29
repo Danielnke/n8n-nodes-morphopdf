@@ -15,7 +15,7 @@
       }
     ]
   },
-  "alias": ["pdf", "document", "convert", "merge", "split", "compress", "ocr", "searchable", "redact", "redaction"],
+  "alias": ["pdf", "document", "convert", "merge", "split", "compress", "ocr", "searchable", "redact", "redaction", "page numbers", "number pages", "flatten", "form fields"],
   "subcategories": {
     "Productivity": ["Document Processing"]
   }

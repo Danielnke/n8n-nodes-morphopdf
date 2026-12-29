@@ -39,6 +39,8 @@ export type PdfOperation =
   | 'crop'
   | 'organize'
   | 'edit'
+  | 'addPageNumbers'
+  | 'flatten'
   | 'ocr'
   | 'redact'
   | 'watermark'

@@ -15,7 +15,7 @@ function nodeAt(dir) {
 
 const old = nodeAt(process.argv[2]);
 const next = nodeAt(process.argv[3] || '.');
-assert.equal(old.manifest.version, '1.3.1');
+assert.equal(old.manifest.version, '1.4.0');
 assert.deepEqual(old.manifest.n8n, next.manifest.n8n);
 assert.deepEqual(old.credential, next.credential);
 assert.deepEqual(old.node.description.version, next.node.description.version);
@@ -26,7 +26,7 @@ function controls(node, params, typeVersion) {
   return d.properties.filter(field => NodeHelpers.displayParameter(params, field, { typeVersion }, d))
     .map(({ name, type, required, default: initial, options }) => ({
       name, type, required, initial,
-      options: options?.filter(o => !['ocr', 'redact'].includes(o.value)).map(o => o.value ?? o.name),
+      options: options?.filter(o => name !== 'operation' || !['addPageNumbers', 'flatten'].includes(o.value)).map(o => o.value ?? o.name),
     }));
 }
 
@@ -48,5 +48,5 @@ for (const group of old.node.description.properties.filter(p => p.name === 'oper
     }
   }
 }
-assert.equal(combinations, 192);
+assert.equal(combinations, 208);
 console.log('PASS credentials, node identity and ' + combinations + ' saved workflow field combinations.');

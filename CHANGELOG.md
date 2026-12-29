@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.0] - 2026-12-29
+
+- Added **Flatten PDF** for form fields and visible markup with selective modes, direct binary or temporary URL output and per-item counts.
+- Added **Add Page Numbers** to Document Management with page ranges, cover exclusion, mirrored placement, four formats and type controls.
+- Both actions return page counts, operation counts and byte sizes for direct files and links. Inline delivery checks the PDF and rejects incomplete or inconsistent responses.
+- Added an installed-package workflow test for numbering and all three flattening modes. Verified 208 existing workflow configurations against 1.4.0.
+
 ## [1.4.0] - 2026-12-27
 
 - Added **OCR PDF** to Document Management with optional page selection, searchable binary output and page counts.

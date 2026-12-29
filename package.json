@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-morphopdf",
-  "version": "1.4.0",
+  "version": "1.5.0-rc.0",
   "description": "n8n community node for MorphoPDF - Professional PDF processing and conversion",
   "keywords": [
     "n8n-community-node-package",
@@ -12,7 +12,9 @@
     "split",
     "compress",
     "ocr",
-    "redaction"
+    "redaction",
+    "page-numbers",
+    "flatten-pdf"
   ],
   "license": "MIT",
   "homepage": "https://morphopdf.com",
