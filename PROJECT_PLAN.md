@@ -1,5 +1,11 @@
 # MorphoPDF n8n node
 
+## Version 1.7.0 — Compare PDFs
+
+- [x] Support two ordered binary properties or URLs on one item and both delivery methods.
+- [x] Test the node against the local API and converter. Check the shared response schema and compatibility with 1.6.0.
+- [x] Add a packaged `--live --compare` workflow to check input order, paired highlights, inserted sheets and unchanged pages against the hosted API.
+
 ## Version 1.6.0 — PDF Form Creator
 
 - [x] Create a fillable form from blank pages and printed labels using an exported design.

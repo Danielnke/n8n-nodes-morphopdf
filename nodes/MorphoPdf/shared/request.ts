@@ -46,7 +46,7 @@ export async function requestMorphoPdf(
     qs: mode === 'binary' ? { ...qs, format: 'binary' } : qs,
     disableFollowRedirect: true,
     // These jobs can run for up to two minutes before the transfer starts.
-    ...(['/pdf/ocr', '/pdf/redact', '/pdf/flatten', '/pdf/page-numbers', '/pdf/create-form'].includes(endpoint)
+    ...(['/pdf/ocr', '/pdf/redact', '/pdf/flatten', '/pdf/page-numbers', '/pdf/create-form', '/pdf/compare'].includes(endpoint)
       && { timeout: 150_000 }),
     returnFullResponse: true,
     ignoreHttpStatusErrors: true,

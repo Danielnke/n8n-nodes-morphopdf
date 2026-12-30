@@ -41,6 +41,7 @@ export type PdfOperation =
   | 'edit'
   | 'addPageNumbers'
   | 'createForm'
+  | 'compare'
   | 'flatten'
   | 'ocr'
   | 'redact'

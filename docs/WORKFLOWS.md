@@ -1,5 +1,16 @@
 # PDF workflows in n8n
 
+## Compare two versions
+
+Use `n8n-nodes-morphopdf` 1.7.0 or later with the [Compare PDFs API](https://docs.morphopdf.com/api-reference/document-management/compare-pdf).
+
+1. Put the PDFs in separate binary properties called `original` and `revised` on **one item**. If they arrive on different branches, join matching revisions by a shared document ID. Check that both properties survived the join.
+2. Select **MorphoPDF → Document Management → Compare PDFs** and choose **Binary Data** for input. Adjust **Original Binary Property** and **Revised Binary Property** if your names differ. Alternatively, choose **URL** and supply two direct public PDF URLs in their respective fields.
+3. Choose **Binary Data** for output to pass the report to a file writer without creating a download link. Choose **URL** to get a temporary `downloadUrl` and a `pairs` array for automation. Treat the link as private.
+4. In an IF node, route items with `{{ $json.changedPages > 0 }}` to a reviewer. Zero means no visible differences were detected. It does not prove that the source files are identical.
+
+Each report page shows an aligned pair or a page present on only one side. The counts distinguish source lengths (`originalPages`, `revisedPages`), report length (`pageCount`), affected report pages (`changedPages`) and grouped differences (`changeCount`). Check fine print, shifted scans and repeated pages manually.
+
 ## Create a registration template
 
 Use `n8n-nodes-morphopdf` 1.6.0 or later with the [PDF Form Creator API](https://docs.morphopdf.com/api-reference/document-management/create-form). A PDF exported by this action is still fillable. Choose the starting point that matches your design.
@@ -124,17 +135,20 @@ npm test
 npm run lint
 mkdir -p tmp
 npm pack --pack-destination tmp
-node tests/e2e.mjs tmp/n8n-nodes-morphopdf-1.6.0.tgz
+node tests/e2e.mjs tmp/n8n-nodes-morphopdf-1.7.0.tgz
 ```
 
 Use the actual tarball name printed by npm. The default run disables networking and checks invalid page ranges, stale plans, unsupported flatten modes, empty form definitions and invalid numbering settings inside n8n.
 
-To test PDF Form Creator without a hosted API, use the sibling `web-app` checkout with its dependencies installed. Set `CREATE_FORM_PYTHON` to the interpreter with the image's PyMuPDF version. Run `node tests/form-schema.mjs` and `node tests/form-local.mjs` after the node build. You can pass an unpacked local package directory as the first argument to the latter. This routes the action through the local v1 handlers and isolated converter using synthetic authorization and storage. It checks inline and link output in a separate PDF library. Use `node tests/compatibility.mjs path/to/unpacked-1.5.0` to compare 224 saved control combinations.
+To test PDF Form Creator without a hosted API, use the sibling `web-app` checkout with its dependencies installed. Set `CREATE_FORM_PYTHON` to the interpreter with the image's PyMuPDF version. Run `node tests/form-schema.mjs` and `node tests/form-local.mjs` after the node build. You can pass an unpacked local package directory as the first argument to the latter. This routes the action through the local v1 handlers and isolated converter using synthetic authorization and storage. It checks inline and link output in a separate PDF library. Use `node tests/compatibility.mjs path/to/unpacked-1.6.0` to compare 236 saved control combinations.
+
+For Compare PDFs, set `COMPARE_PYTHON` to a Python interpreter with PyMuPDF and NumPy. Run `node tests/compare-schema.mjs` and `node tests/compare-local.mjs`. The second command accepts the unpacked package directory. It exercises all four combinations of binary and URL delivery with the local v1 handlers, converter and simulated remote file storage. After building the web app, run `node tests/compare-http.mjs` with the same optional package directory to send the node’s multipart request over loopback HTTP through Next middleware. Run this separately from the browser tests on ports 39831 and 39832.
 
 For live tests, set `MORPHOPDF_API_KEY` securely in the parent environment. Use a dedicated test account. The container imports the credential into temporary storage. Only generated fixtures, workflow definitions and output files are saved under `tmp/`.
 
 | Extra arguments to the last command | Processing requests | What the test checks |
 | --- | --- | --- |
+| `--live --compare` | 1 | Join two binary files on one item and check the resulting page alignment, highlight placement and inserted sheet. |
 | `--live --forms` | 2 | Build a form from scratch and add fields to an existing PDF. Check searchable text, field and widget counts, defaults, character limits and saving an answer. |
 | `--live --page-tools` | 4 | Number a four-page packet, leave the cover and final page alone, mirror the two numbered footers, flatten the numbered document and verify each selective mode on the original. Check extracted text, rendered pages, links, fields and markup. |
 | `--live` | 3 | Recognize the first page of a scan, redact a sentence and repeat OCR. The remaining text must stay readable and the marked words must stay absent. |

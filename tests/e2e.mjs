@@ -9,17 +9,18 @@ import { resolve } from 'node:path';
 const live = process.argv.includes('--live');
 const pageTools = live && process.argv.includes('--page-tools');
 const forms = live && process.argv.includes('--forms');
-assert(!(forms && pageTools), 'Run --forms and --page-tools separately');
+const compare = live && process.argv.includes('--compare');
+assert([forms, pageTools, compare].filter(Boolean).length <= 1, 'Run each live suite separately');
 const key = live ? process.env.MORPHOPDF_API_KEY : 'offline-fixture';
 assert(key, 'Set MORPHOPDF_API_KEY for the live synthetic test');
 const packagePath = resolve(process.argv[2]);
 const python = process.env.PYTHON || 'python3';
 mkdirSync('tmp', { recursive: true });
 const dir = mkdtempSync(resolve('tmp', live ? 'live-' : 'offline-'));
-const runPython = action => execFileSync(python, ['-B', forms ? 'tests/form-workflow.py' : pageTools ? 'tests/page-tools.py' : 'tests/scan.py', action, dir],
+const runPython = action => execFileSync(python, ['-B', compare ? 'tests/compare-workflow.py' : forms ? 'tests/form-workflow.py' : pageTools ? 'tests/page-tools.py' : 'tests/scan.py', action, dir],
   { stdio: 'inherit', windowsHide: true, env: { ...process.env, MORPHOPDF_API_KEY: '' } });
 runPython('fixture');
-const inputName = forms ? 'source.pdf' : pageTools ? 'packet.pdf' : 'scan.pdf';
+const inputName = compare ? 'original.pdf' : forms ? 'source.pdf' : pageTools ? 'packet.pdf' : 'scan.pdf';
 const source = readFileSync(resolve(dir, inputName));
 const plan = {
   version: 1,
@@ -52,7 +53,21 @@ function action(name, operation, fields = {}) {
 }
 add('Start', 'n8n-nodes-base.manualTrigger', 1);
 const binary = { inputMethod: 'binary', outputType: 'binary' };
-if (forms) {
+if (compare) {
+  const sides = ['original', 'revised'];
+  for (const side of sides) {
+    add(side, 'n8n-nodes-base.readWriteFile', 1, {
+      operation: 'read', fileSelector: '/files/' + side + '.pdf', options: { dataPropertyName: side },
+    });
+  }
+  add('Pair files', 'n8n-nodes-base.merge', 3, { mode: 'combine', combineBy: 'combineByPosition', options: {} });
+  connections.Start.main = [sides.map(node => ({ node, type: 'main', index: 0 }))];
+  sides.forEach((name, index) => {
+    connections[name].main = [[{ node: 'Pair files', type: 'main', index }]];
+  });
+  action('Compare revisions', 'compare', { ...binary, originalBinaryProperty: 'original', revisedBinaryProperty: 'revised' });
+  save('comparison');
+} else if (forms) {
   const design = {
     fields: [{ ...fields[0], maxLength: 35 }, ...fields.slice(1)],
     artwork: [
@@ -92,6 +107,8 @@ if (forms) {
     save('rechecked');
   } else {
     read('Read form');
+    action('Reject duplicate comparison input', 'compare', { ...binary,
+      originalBinaryProperty: 'source', revisedBinaryProperty: 'source' });
     action('Reject invalid template', 'createForm', { ...binary, formFields: '[]' });
     action('Reject invalid paper', 'createForm', { inputMethod: 'blank', outputType: 'binary',
       formFields: JSON.stringify({ blank: { pages: 0 }, fields: [] }) });
@@ -143,13 +160,15 @@ if (result.status !== 0) {
 if (!live) {
   assert.match(output, /INVALID_PAGE_RANGE/);
   assert.match(output, /SOURCE_MISMATCH/);
+  assert.match(output, /INVALID_COMPARE_INPUT/);
   assert.match(output, /INVALID_FORM_FIELDS/);
   assert.match(output, /INVALID_BLANK_FORM/);
   assert.match(output, /INVALID_FLATTEN_OPTIONS/);
   assert.match(output, /INVALID_PAGE_NUMBER_OPTIONS/);
-  console.log('PASS installed n8n node, OCR, Redact, PDF Form Creator, Flatten, Add Page Numbers and paired errors offline');
+  console.log('PASS installed n8n node, OCR, Redact, Compare PDFs, PDF Form Creator, Flatten, Add Page Numbers and paired errors offline');
 } else {
-  const receipts = forms ? ['fieldCount', 'widgetCount', 'pageCount', 'outputSize'] : pageTools ? ['pagesNumbered', 'adjustedPages', 'fieldsFlattened', 'annotationsFlattened']
+  const receipts = compare ? ['originalPages', 'revisedPages', 'changedPages', 'changeCount', 'outputSize']
+    : forms ? ['fieldCount', 'widgetCount', 'pageCount', 'outputSize'] : pageTools ? ['pagesNumbered', 'adjustedPages', 'fieldsFlattened', 'annotationsFlattened']
     : ['processedPages', 'redactedMarks'];
   for (const field of receipts) assert(output.includes(field), 'Missing result field ' + field);
   assert(!output.includes('x-download-url') && !output.includes('"downloadUrl"'), 'Unexpected link in binary workflow');

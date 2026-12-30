@@ -59,7 +59,7 @@ test('native n8n field visibility and operation IDs preserve versions 1 and 2', 
   const d = node.description;
   assert.deepEqual(d.version, [1, 2]);
   const groups = d.properties.filter(p => p.name === 'operation');
-  assert.equal(groups.flatMap(g => g.options).length, 28);
+  assert.equal(groups.flatMap(g => g.options).length, 29);
   for (const op of ['ocr', 'redact']) {
     for (const inputMethod of ['url', 'binary']) {
       const fields = { operation: op, resource: resource(op), inputMethod, outputType: inputMethod };

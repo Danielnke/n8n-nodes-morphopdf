@@ -172,7 +172,7 @@ export const binaryPropertyNameProperty: INodeProperties = {
       inputMethod: ['binary'],
     },
     hide: {
-      operation: ['merge', 'imageToPdf'],
+      operation: ['merge', 'imageToPdf', 'compare'],
     },
   },
   description: 'Name of the binary property containing the input file',
@@ -231,7 +231,7 @@ export const fileUrlProperty: INodeProperties = {
       inputMethod: ['url'],
     },
     hide: {
-      operation: ['imageToPdf', 'merge'],
+      operation: ['imageToPdf', 'merge', 'compare'],
     },
   },
   description: 'Public URL of the file to process',

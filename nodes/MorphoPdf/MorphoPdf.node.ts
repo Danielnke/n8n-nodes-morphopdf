@@ -121,6 +121,7 @@ import { executeCompress } from './actions/documentManagement/compress.operation
 import { executeRotate } from './actions/documentManagement/rotate.operation';
 import { executeCrop } from './actions/documentManagement/crop.operation';
 import { executeOrganize } from './actions/documentManagement/organize.operation';
+import { compareInputs, executeCompare } from './actions/documentManagement/compare.operation';
 import { executeCreateForm, formFields, formInputMethod } from './actions/documentManagement/create-form.operation';
 import { executeFlatten, flattenModeField } from './actions/documentManagement/flatten.operation';
 import { executePageNumbers } from './actions/documentManagement/page-numbers.operation';
@@ -190,6 +191,7 @@ export class MorphoPdf implements INodeType {
       hideForInline(fileUrlProperty),
       // Multiple File URLs (Merge)
       fileUrlsProperty,
+      ...compareInputs,
       // HTML Inputs
       htmlUrlProperty,
       htmlContentProperty,
@@ -352,6 +354,9 @@ export class MorphoPdf implements INodeType {
                 break;
               case 'addPageNumbers':
                 result = await executePageNumbers.call(this, i);
+                break;
+              case 'compare':
+                result = await executeCompare.call(this, i);
                 break;
               case 'createForm':
                 result = await executeCreateForm.call(this, i);

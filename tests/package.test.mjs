@@ -25,6 +25,8 @@ test('published files only include node, credential, package metadata and user d
     'dist/nodes/MorphoPdf/shared/fields/page-numbers.js',
     'dist/nodes/MorphoPdf/actions/documentManagement/create-form.operation.js',
     'dist/nodes/MorphoPdf/shared/form-schema.js',
+    'dist/nodes/MorphoPdf/shared/compare-schema.js',
+    'dist/nodes/MorphoPdf/actions/documentManagement/compare.operation.js',
     'dist/nodes/MorphoPdf/actions/documentManagement/flatten.operation.js',
     'dist/nodes/MorphoPdf/actions/documentManagement/page-numbers.operation.js',
     'dist/nodes/MorphoPdf/actions/documentManagement/ocr.operation.js',

@@ -2,7 +2,9 @@
 
 Use MorphoPDF in n8n to make scans searchable, redact sensitive areas, edit documents and convert files. The node sends files to the [MorphoPDF public API](https://docs.morphopdf.com/api-reference).
 
-**New in 1.6.0** — [PDF Form Creator](https://docs.morphopdf.com/api-reference/document-management/create-form) makes fillable forms from blank pages or an existing PDF. Reuse a [design from the editor](https://morphopdf.com/pdf-form-creator) with printed questions, images, sections and field rules.
+**New in 1.7.0** — [Compare PDFs](https://docs.morphopdf.com/api-reference/document-management/compare-pdf) matches pages across two revisions, highlights visible changes and produces a side-by-side PDF report. Use the [website](https://morphopdf.com/compare-pdf) to review individual changes interactively.
+
+**Available since 1.6.0** — [PDF Form Creator](https://docs.morphopdf.com/api-reference/document-management/create-form) makes fillable forms from blank pages or an existing PDF. Reuse a [design from the editor](https://morphopdf.com/pdf-form-creator) with printed questions, images, sections and field rules.
 
 **Available since 1.5.0** — [Add Page Numbers](https://docs.morphopdf.com/api-reference/document-management/add-page-numbers) and [Flatten PDF](https://docs.morphopdf.com/api-reference/document-management/flatten-pdf) are available under **Document Management**. Both accept binary files or direct URLs and return either a PDF or a temporary download link.
 
@@ -13,7 +15,7 @@ Use MorphoPDF in n8n to make scans searchable, redact sensitive areas, edit docu
 3. In your [MorphoPDF dashboard](https://morphopdf.com/dashboard), create an API key.
 4. In n8n, select **MorphoPDF API** credentials and enter your key. It starts with `pk_`.
 
-If you already use MorphoPDF, update the community package to 1.6.0 or later. Existing workflows keep their operation IDs, credentials, field names and error handling. The package version is independent of the node version shown in a saved workflow.
+If you already use MorphoPDF, update the community package to 1.7.0 or later. Existing workflows keep their operation IDs, credentials, field names and error handling. The package version is independent of the node version shown in a saved workflow.
 
 The credential test uses `GET /v1/rate-limit-status` without consuming processing quota. Processing requests can count against your monthly quota even if a file is rejected. [Authentication and quotas](https://docs.morphopdf.com/authentication)
 
@@ -21,7 +23,7 @@ The credential test uses `GET /v1/rate-limit-status` without consuming processin
 
 | Resource | Actions |
 | --- | --- |
-| Document Management | Add Page Numbers, Compress, Crop, Edit, Flatten PDF, Generate PDF Previews, Merge, OCR PDF, Organize, PDF Form Creator, Rotate, Split, and Watermark |
+| Document Management | Add Page Numbers, Compare PDFs, Compress, Crop, Edit, Flatten PDF, Generate PDF Previews, Merge, OCR PDF, Organize, PDF Form Creator, Rotate, Split, and Watermark |
 | PDF to Format | PDF to Excel, PDF to Image, PDF to PowerPoint, and PDF to Word |
 | Format to PDF | Excel, HTML, Image, Markdown, PowerPoint, and Word to PDF, plus Scan Excel Workbook |
 | Security & Signing | Protect, Redact PDF, Sign, and Unlock |
@@ -31,6 +33,7 @@ The credential test uses `GET /v1/rate-limit-status` without consuming processin
 ## Pass files between nodes
 
 - **OCR PDF and Redact PDF** always use binary input and output, with `data` as both defaults. They upload one PDF per item to MorphoPDF. Neither action accepts a URL or creates a result link.
+- **Compare PDFs** takes two binary properties on the same item, `original` and `revised` by default, or two direct URLs. See [Compare two versions](https://github.com/Danielnke/n8n-nodes-morphopdf/blob/v1.7.0/docs/WORKFLOWS.md#compare-two-versions) for setup and change counts.
 - For other file operations, choose **Binary Data** to take a file from a previous node. The default input binary property is `data`. To combine files with Merge or Image to PDF, enter the comma-separated names of the binary properties in the desired order. In version 2, Merge can also collect the same binary property across incoming items. Leave its property list blank to use `data`.
 - Choose **URL** for a direct, publicly accessible file URL. For Markdown to PDF, a URL must return the Markdown source. HTML to PDF also accepts inline HTML.
 - Set **Output Type** to **Binary Data** to use the result in another file operation. Its default output binary property is `data`. For example, connect **Rotate PDF** to **Compress PDF** and use binary `data` on both nodes.

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.0] - 2026-12-30
+
+- Add Compare PDFs under Document Management. Send an original and a revision together and receive a highlighted PDF report. URL output also includes a map of corresponding pages and changes.
+- Validate comparison results and preserve existing saved workflows on both node versions.
+
 ## [1.6.0] - 2026-12-30
 
 - Support reusable designs with linked questions, artwork, validation and character limits in PDF Form Creator.

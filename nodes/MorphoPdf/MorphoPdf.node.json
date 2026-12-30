@@ -15,7 +15,7 @@
       }
     ]
   },
-  "alias": ["pdf", "document", "convert", "merge", "split", "compress", "ocr", "searchable", "redact", "redaction", "page numbers", "number pages", "flatten", "form fields", "fillable PDF", "AcroForm"],
+  "alias": ["pdf", "document", "convert", "merge", "split", "compress", "ocr", "searchable", "redact", "redaction", "page numbers", "number pages", "flatten", "form fields", "fillable PDF", "AcroForm", "compare PDFs", "differences", "versions"],
   "subcategories": {
     "Productivity": ["Document Processing"]
   }

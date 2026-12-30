@@ -1,6 +1,6 @@
 # MorphoPDF v1 operation matrix
 
-Version 1.6.0 exposes 26 document processing operations and two JSON utilities. PDF Form Creator is available from 1.6.0. See the [API reference](https://docs.morphopdf.com/api-reference) for service limits and the [workflow guide](WORKFLOWS.md) for binary examples.
+Version 1.7.0 adds Compare PDFs for a total of 27 processing operations and two JSON utilities. PDF Form Creator is available from 1.6.0. See the [API reference](https://docs.morphopdf.com/api-reference) for service limits and the [workflow guide](WORKFLOWS.md) for binary examples.
 
 ## Processing operations
 
@@ -16,6 +16,7 @@ For operations that support result links, the default response is JSON with a si
 | Compress PDF | `/pdf/compress` | `quality`: `high` lossless and default, `medium` balanced, `low` stronger image compression | PDF | `PASSWORD_PROTECTED`, `PAGE_LIMIT_EXCEEDED`, `PROCESSING_TIMEOUT` |
 | Rotate PDF | `/pdf/rotate` | `angle` and `pages` (all by default), or nonempty `rotations` object; angles are multiples of 90 | PDF | `INVALID_ANGLE`, `INVALID_ROTATIONS`, `INVALID_PAGE_RANGE` |
 | Organize PDF | `/pdf/organize` | `newPageOrder`, `rotatedPages`, optional per-page `rotations` in API; original order when omitted | PDF | `INVALID_PAGE_ORDER`, `INVALID_ROTATION`, `DUPLICATE_FORM_PAGE` |
+| [Compare PDFs](https://docs.morphopdf.com/api-reference/document-management/compare-pdf) | `/pdf/compare` | One item with `originalBinaryProperty` and `revisedBinaryProperty` or `originalUrl` and `revisedUrl`. Sends ordered multipart `files` or JSON `urls`. | PDF report or link. Both include `originalPages`, `revisedPages`, `pageCount`, `changedPages`, `changeCount`, `outputSize`. URL output includes `pairs`. | `INVALID_COMPARE_INPUT`, `INVALID_PDF`, `PASSWORD_PROTECTED`, `PAGE_LIMIT_EXCEEDED`, `DOCUMENT_TOO_COMPLEX` |
 | PDF Form Creator | `/pdf/create-form` | `inputMethod: blank` accepts a `{ blank, fields, artwork? }` design or a bare array on one A4 page. With a PDF, use a field array or `{ fields, artwork }`. The node sends `fields` and `artwork` as separate JSON properties or multipart strings. Text fields support `validation` and `maxLength`. Use 1–250 controls. | Fillable PDF with `pageCount`, `fieldCount`, `widgetCount` and `outputSize`. Inline binary or temporary URL. | `INVALID_BLANK_FORM`, `INVALID_FORM_ARTWORK`, `INVALID_FORM_FIELDS`, `DEFAULT_TOO_LONG`, `EXISTING_PDF_FORM`, `UNSUPPORTED_PDF_FORM`, `SIGNED_PDF` |
 | [Flatten PDF](https://docs.morphopdf.com/api-reference/document-management/flatten-pdf) | `/pdf/flatten` | `flattenMode` maps to `mode` with `all` (default), `forms` or `annotations`. One PDF per item. | PDF with `pageCount`, `fieldsFlattened`, `annotationsFlattened`, `outputSize`. Binary uses inline delivery. | `INVALID_FLATTEN_OPTIONS`, `NOTHING_TO_FLATTEN`, `UNSUPPORTED_APPEARANCE`, `SIGNED_PDF` |
 | Crop PDF | `/pdf/crop` | `cropData` area array, `cropMode` single/all; API also has range with `pages`, media/visible coordinates, and extract/fullPdf output | PDF; node retains its all default | `INVALID_CROP_DATA`, `CROP_OUTSIDE_PAGE`, `SIGNED_PDF` |
