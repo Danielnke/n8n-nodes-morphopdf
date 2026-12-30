@@ -1,5 +1,13 @@
 # MorphoPDF n8n node
 
+## Version 1.6.0 — PDF Form Creator
+
+- [x] Create a fillable form from blank pages and printed labels using an exported design.
+- [x] Reuse all five starter designs, keep linked labels and graphics, validate text formats and character limits, and preserve saved field arrays.
+- [x] Accept website field templates, expressions, binary or URL input and both output types.
+- [x] Test all four field types, invalid templates, item pairing, saved workflow settings and local API results.
+- [x] Add a hosted integration check for both standalone designs and uploaded PDFs. Verify field values and counts in the installed package.
+
 ## Version 1.5.0
 
 ### Flatten PDF

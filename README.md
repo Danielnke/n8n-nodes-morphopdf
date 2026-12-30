@@ -2,7 +2,9 @@
 
 Use MorphoPDF in n8n to make scans searchable, redact sensitive areas, edit documents and convert files. The node sends files to the [MorphoPDF public API](https://docs.morphopdf.com/api-reference).
 
-**New in 1.5.0** — [Add Page Numbers](https://docs.morphopdf.com/api-reference/document-management/add-page-numbers) and [Flatten PDF](https://docs.morphopdf.com/api-reference/document-management/flatten-pdf) are available under **Document Management**. Both accept binary files or direct URLs and return either a PDF or a temporary download link.
+**New in 1.6.0** — [PDF Form Creator](https://docs.morphopdf.com/api-reference/document-management/create-form) makes fillable forms from blank pages or an existing PDF. Reuse a [design from the editor](https://morphopdf.com/pdf-form-creator) with printed questions, images, sections and field rules.
+
+**Available since 1.5.0** — [Add Page Numbers](https://docs.morphopdf.com/api-reference/document-management/add-page-numbers) and [Flatten PDF](https://docs.morphopdf.com/api-reference/document-management/flatten-pdf) are available under **Document Management**. Both accept binary files or direct URLs and return either a PDF or a temporary download link.
 
 ## Install and connect
 
@@ -11,7 +13,7 @@ Use MorphoPDF in n8n to make scans searchable, redact sensitive areas, edit docu
 3. In your [MorphoPDF dashboard](https://morphopdf.com/dashboard), create an API key.
 4. In n8n, select **MorphoPDF API** credentials and enter your key. It starts with `pk_`.
 
-If you already use MorphoPDF, update the community package to 1.5.0 or later. Existing workflows keep their operation IDs, credentials, field names and error handling. The package version is independent of the node version shown in a saved workflow.
+If you already use MorphoPDF, update the community package to 1.6.0 or later. Existing workflows keep their operation IDs, credentials, field names and error handling. The package version is independent of the node version shown in a saved workflow.
 
 The credential test uses `GET /v1/rate-limit-status` without consuming processing quota. Processing requests can count against your monthly quota even if a file is rejected. [Authentication and quotas](https://docs.morphopdf.com/authentication)
 
@@ -19,7 +21,7 @@ The credential test uses `GET /v1/rate-limit-status` without consuming processin
 
 | Resource | Actions |
 | --- | --- |
-| Document Management | Add Page Numbers, Compress, Crop, Edit, Flatten PDF, Generate PDF Previews, Merge, OCR PDF, Organize, Rotate, Split, and Watermark |
+| Document Management | Add Page Numbers, Compress, Crop, Edit, Flatten PDF, Generate PDF Previews, Merge, OCR PDF, Organize, PDF Form Creator, Rotate, Split, and Watermark |
 | PDF to Format | PDF to Excel, PDF to Image, PDF to PowerPoint, and PDF to Word |
 | Format to PDF | Excel, HTML, Image, Markdown, PowerPoint, and Word to PDF, plus Scan Excel Workbook |
 | Security & Signing | Protect, Redact PDF, Sign, and Unlock |
@@ -36,6 +38,14 @@ The credential test uses `GET /v1/rate-limit-status` without consuming processin
 - **Generate PDF Previews**, **Scan Excel Workbook**, and **PDF to Excel → Detect** return JSON data directly. Split PDF returns a ZIP for binary output and a ZIP link plus per-file details for URL output.
 
 Binary output includes the filename, MIME type, and byte size. Operation headers such as page count and request ID appear under `metadata` when the API supplies them. URL output retains the operation's result fields.
+
+## Create a reusable PDF form
+
+Select **Document Management → PDF Form Creator**. To build from scratch, select **Blank Pages** under **Input Method** and paste the complete JSON from **Export design** into **Form Fields**. The design includes page settings, printed questions, fields, optional images, dividers and section backgrounds. The editor also includes event registration, service invoice, job application, customer feedback and client intake templates. A field array alone uses a single portrait A4 page.
+
+For **Binary Data** or **URL** input, provide an unsigned PDF without existing fields. In **Form Fields**, paste the array from **Export fields** or a saved **Export design** object with `fields` and `artwork`. An expression such as `{{ $json.fields }}` works for field arrays. Pass the entire object for a design with artwork. Keep the original PDF and the exported field list together. Saved designs can include answer defaults and embedded images. Keep them private. The node checks default email, phone and date formats and character limits before upload. Recipients’ PDF viewers can vary in how they handle format hints.
+
+Choose **Binary Data** to pass a fillable PDF to another node or **URL** for a temporary download link. The item includes `pageCount`, `fieldCount`, `widgetCount` and `outputSize`. Multiple buttons in a radio group share one field. Save a completed copy before sending it to Flatten PDF.
 
 ## Make a completed form static
 

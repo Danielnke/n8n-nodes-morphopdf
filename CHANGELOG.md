@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0] - 2026-12-30
+
+- Support reusable designs with linked questions, artwork, validation and character limits in PDF Form Creator.
+- Add PDF Form Creator under Document Management. Start from a blank design with printed labels or accept a reusable field template for one PDF per item and return a fillable file or temporary link with field and widget counts.
+- Check the template before upload and verify both counts against the requested layout. Add local API integration and saved workflow checks against 1.5.0.
+
 ## [1.5.0] - 2026-12-29
 
 - Added **Flatten PDF** for form fields and visible markup with selective modes, direct binary or temporary URL output and per-item counts.

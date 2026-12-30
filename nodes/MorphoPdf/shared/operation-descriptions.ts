@@ -20,6 +20,7 @@ export const securityOperations = withOperations(securitySigningOperationPropert
 ]);
 
 export const documentOperations = withOperations(documentManagementOperationProperty, [
+  { name: 'PDF Form Creator', value: 'createForm', action: 'Create a fillable PDF form', description: 'Build a fillable form from scratch or add fields to an existing PDF' },
   { name: 'Flatten PDF', value: 'flatten', action: 'Flatten a PDF', description: 'Turn form fields, visible annotations or both into static page content' },
   { name: 'Add Page Numbers', value: 'addPageNumbers', action: 'Add page numbers to a PDF', description: 'Number all or selected pages of a PDF' },
   { name: 'OCR PDF', value: 'ocr', action: 'Make a scanned PDF searchable', description: 'Recognize printed English on scanned PDF pages' },

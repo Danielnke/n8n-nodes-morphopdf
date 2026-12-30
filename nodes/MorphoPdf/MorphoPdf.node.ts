@@ -121,6 +121,7 @@ import { executeCompress } from './actions/documentManagement/compress.operation
 import { executeRotate } from './actions/documentManagement/rotate.operation';
 import { executeCrop } from './actions/documentManagement/crop.operation';
 import { executeOrganize } from './actions/documentManagement/organize.operation';
+import { executeCreateForm, formFields, formInputMethod } from './actions/documentManagement/create-form.operation';
 import { executeFlatten, flattenModeField } from './actions/documentManagement/flatten.operation';
 import { executePageNumbers } from './actions/documentManagement/page-numbers.operation';
 import { numberingFields } from './shared/fields/page-numbers';
@@ -178,6 +179,7 @@ export class MorphoPdf implements INodeType {
       // 2. Input Configuration (Input Method & Source)
       // Global Input Method (Hidden for HTML/Markdown)
       hideForInline(inputMethodProperty),
+      formInputMethod,
       // HTML Input Method
       htmlSourceTypeProperty,
       // Markdown Input Method
@@ -223,6 +225,7 @@ export class MorphoPdf implements INodeType {
       cropDataProperty,
 
       ...numberingFields,
+      formFields,
       flattenModeField,
 
       // Watermark
@@ -349,6 +352,9 @@ export class MorphoPdf implements INodeType {
                 break;
               case 'addPageNumbers':
                 result = await executePageNumbers.call(this, i);
+                break;
+              case 'createForm':
+                result = await executeCreateForm.call(this, i);
                 break;
               case 'flatten':
                 result = await executeFlatten.call(this, i);

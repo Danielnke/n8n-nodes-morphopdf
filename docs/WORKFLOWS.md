@@ -1,5 +1,60 @@
 # PDF workflows in n8n
 
+## Create a registration template
+
+Use `n8n-nodes-morphopdf` 1.6.0 or later with the [PDF Form Creator API](https://docs.morphopdf.com/api-reference/document-management/create-form). A PDF exported by this action is still fillable. Choose the starting point that matches your design.
+
+### From scratch
+
+Select **MorphoPDF → Document Management → PDF Form Creator**. Set **Input Method** to **Blank Pages**. In **Form Fields**, paste the object from **Export design** in the website editor, or supply it with an expression. This example prints a question above a text field on a new US Letter page.
+
+```json
+{
+  "blank": {
+    "size": "letter",
+    "labels": [{ "page": 1, "text": "Full name", "bold": true, "x": 0.1, "y": 0.1, "width": 0.5, "height": 0.04 }]
+  },
+  "fields": [{ "page": 1, "name": "full_name", "type": "text", "x": 0.1, "y": 0.15, "width": 0.5, "height": 0.04 }]
+}
+```
+
+Set `size` to `a4`, `letter` or `legal`. The defaults are one A4 page, portrait orientation and no printed labels. Use `pages` and `orientation` to change them. Choose binary output for the next node or a URL for a temporary link. Printed labels stay on the page and are excluded from field counts.
+
+### Reuse a starter design
+
+1. In PDF Form Creator, choose **Browse templates**. Select event registration, service invoice, job application, customer feedback or client intake, then choose **Use template**.
+2. Customize the questions and artwork. **Select multiple** aligns items or distributes them across the page. The JSON contains their finished positions. Invoice totals are manual.
+3. Choose **All fields → Export design**. Use **Blank Pages** and paste the complete object into **Form Fields**. For a design based on an uploaded PDF, keep the original file, switch the node to **Binary Data** or **URL**, and supply the object with `fields` and `artwork`.
+4. Use **Binary Data** output for a direct handoff. Review the resulting field and widget counts. A question, image or section adds no answer to these counts.
+
+**Validation** applies to nonempty default values on single-line text fields. Set `validation` to `email`, `date` (YYYY-MM-DD) or `phone`. Set `maxLength` to 1–2,000 for text. The exported PDF uses native character limits and format hints. Check incoming answers separately in the receiving workflow.
+
+Preserve the order of `fields` when editing a design. Each linked question uses a zero-based `fieldIndex`. Images are stored inline in the design. Use PNG or JPEG data URLs up to 1 MiB per decoded file and 2 MiB for all artwork JSON. Treat the design as private if it contains any personal or customer data.
+
+### From an existing PDF
+
+Use an unsigned PDF without existing interactive fields.
+
+1. Download a template from Google Drive into the binary property `source` using the Google Drive node.
+2. Choose **MorphoPDF → Document Management → PDF Form Creator** and set **Input Method** to **Binary Data** with property `source`.
+3. Paste the array from **Export fields** in the website editor into **Form Fields**. You can also use an expression such as `{{ $json.fields }}`. For a template with the same page geometry and printed labels, try the following layout.
+
+```json
+[
+  {"name":"applicant","type":"text","page":1,"x":0.1,"y":0.15,"width":0.6,"height":0.05,"required":true},
+  {"name":"lunch","type":"checkbox","page":1,"x":0.1,"y":0.28,"width":0.03,"height":0.025},
+  {"name":"time","type":"radio","page":1,"x":0.1,"y":0.36,"width":0.03,"height":0.025,"value":"AM"},
+  {"name":"time","type":"radio","page":1,"x":0.1,"y":0.43,"width":0.03,"height":0.025,"value":"PM"},
+  {"name":"venue","type":"dropdown","page":1,"x":0.1,"y":0.52,"width":0.4,"height":0.05,"options":["Hall A","Hall B"]}
+]
+```
+
+4. Choose **Binary Data** output in `result`. Check for four fields and five widgets. Upload `result` to a different Drive file. Fill in a copy and reopen it before distributing the template.
+
+Pages start at 1. All four coordinates are fractions of the visible page measured from the top left. Each group uses the same name and unique radio values. Default answers are included in the PDF and exported settings. Keep personal information out of shared templates.
+
+## Available in version 1.5.0
+
 Use `n8n-nodes-morphopdf` 1.5.0 or later for the next two actions. Both process one PDF per item. The default input and output use URLs. Choose **Binary Data** on both ends of a connection to pass a file without creating a temporary link.
 
 ## Flatten a completed form
@@ -69,15 +124,18 @@ npm test
 npm run lint
 mkdir -p tmp
 npm pack --pack-destination tmp
-node tests/e2e.mjs tmp/n8n-nodes-morphopdf-1.5.0.tgz
+node tests/e2e.mjs tmp/n8n-nodes-morphopdf-1.6.0.tgz
 ```
 
-Use the actual tarball name printed by npm. The default run disables networking and checks invalid page ranges, stale plans, unsupported flatten modes and invalid numbering settings inside n8n.
+Use the actual tarball name printed by npm. The default run disables networking and checks invalid page ranges, stale plans, unsupported flatten modes, empty form definitions and invalid numbering settings inside n8n.
+
+To test PDF Form Creator without a hosted API, use the sibling `web-app` checkout with its dependencies installed. Set `CREATE_FORM_PYTHON` to the interpreter with the image's PyMuPDF version. Run `node tests/form-schema.mjs` and `node tests/form-local.mjs` after the node build. You can pass an unpacked local package directory as the first argument to the latter. This routes the action through the local v1 handlers and isolated converter using synthetic authorization and storage. It checks inline and link output in a separate PDF library. Use `node tests/compatibility.mjs path/to/unpacked-1.5.0` to compare 224 saved control combinations.
 
 For live tests, set `MORPHOPDF_API_KEY` securely in the parent environment. Use a dedicated test account. The container imports the credential into temporary storage. Only generated fixtures, workflow definitions and output files are saved under `tmp/`.
 
 | Extra arguments to the last command | Processing requests | What the test checks |
 | --- | --- | --- |
+| `--live --forms` | 2 | Build a form from scratch and add fields to an existing PDF. Check searchable text, field and widget counts, defaults, character limits and saving an answer. |
 | `--live --page-tools` | 4 | Number a four-page packet, leave the cover and final page alone, mirror the two numbered footers, flatten the numbered document and verify each selective mode on the original. Check extracted text, rendered pages, links, fields and markup. |
 | `--live` | 3 | Recognize the first page of a scan, redact a sentence and repeat OCR. The remaining text must stay readable and the marked words must stay absent. |
 

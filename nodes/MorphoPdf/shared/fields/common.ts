@@ -140,7 +140,7 @@ export const inputMethodProperty: INodeProperties = {
   type: 'options',
   displayOptions: {
     hide: {
-      operation: ['htmlToPdf', 'markdownToPdf'],
+      operation: ['htmlToPdf', 'markdownToPdf', 'createForm'],
     },
   },
   options: [
